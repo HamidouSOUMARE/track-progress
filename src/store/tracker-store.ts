@@ -21,6 +21,7 @@ import {
 } from "@/lib/session";
 import { isRecord } from "@/lib/progress";
 import { adoptTemplate } from "@/lib/templates";
+import type { RestNotificationSetting } from "@/lib/rest-notifications";
 import {
   IDLE_STOPWATCH,
   pause as pauseStopwatch,
@@ -139,6 +140,8 @@ interface TrackerState extends TrackerSnapshot {
   weekPlan: WeekPlan | null;
   /** Chrono libre, partagé par toute l'app. */
   stopwatch: StopwatchState;
+  /** Notifications de repos : `null` tant qu'on ne les a pas proposées. */
+  restNotifications: RestNotificationSetting;
   /** Repos enchaîné après l'échauffement, avant la première série. 0 pour aucun. */
   warmupRestSeconds: number;
   /** Dernière version dont les nouveautés ont été vues. */
@@ -179,6 +182,7 @@ interface TrackerState extends TrackerSnapshot {
   /** Remet à zéro et relance, d'un seul geste. */
   restartStopwatch: () => void;
   clearStopwatch: () => void;
+  setRestNotifications: (setting: "on" | "off") => void;
   setWarmupRestSeconds: (seconds: number) => void;
   markReleaseSeen: (releaseId: string) => void;
   createWorkout: (programId: string, name: string) => Workout | null;
@@ -320,6 +324,7 @@ export const useTrackerStore = create<TrackerState>()(
       selectedDay: null,
       weekPlan: null,
       stopwatch: IDLE_STOPWATCH,
+      restNotifications: null,
       warmupRestSeconds: DEFAULT_WARMUP_REST_SECONDS,
       lastSeenRelease: null,
 
@@ -732,6 +737,10 @@ export const useTrackerStore = create<TrackerState>()(
         set({ stopwatch: IDLE_STOPWATCH });
       },
 
+      setRestNotifications: (setting) => {
+        set({ restNotifications: setting });
+      },
+
       setWarmupRestSeconds: (seconds) => {
         set({ warmupRestSeconds: clampDuration(seconds, MAX_REST_SECONDS) });
       },
@@ -1007,6 +1016,7 @@ export const useTrackerStore = create<TrackerState>()(
         selectedDay,
         weekPlan,
         stopwatch,
+        restNotifications,
         warmupRestSeconds,
         lastSeenRelease,
       }) => ({
@@ -1017,6 +1027,7 @@ export const useTrackerStore = create<TrackerState>()(
         selectedDay,
         weekPlan,
         stopwatch,
+        restNotifications,
         warmupRestSeconds,
         lastSeenRelease,
       }),
@@ -1028,6 +1039,7 @@ export const useTrackerStore = create<TrackerState>()(
           selectedDay?: SelectedDay;
           weekPlan?: WeekPlan;
           stopwatch?: StopwatchState;
+          restNotifications?: RestNotificationSetting;
           warmupRestSeconds?: number;
           lastSeenRelease?: string;
         } | null;
@@ -1037,6 +1049,7 @@ export const useTrackerStore = create<TrackerState>()(
           selectedDay: preferences?.selectedDay ?? null,
           weekPlan: preferences?.weekPlan ?? null,
           stopwatch: preferences?.stopwatch ?? IDLE_STOPWATCH,
+          restNotifications: preferences?.restNotifications ?? null,
           warmupRestSeconds: clampDuration(
             preferences?.warmupRestSeconds ?? DEFAULT_WARMUP_REST_SECONDS,
             MAX_REST_SECONDS,
