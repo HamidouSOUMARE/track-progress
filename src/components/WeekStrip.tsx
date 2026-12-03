@@ -8,15 +8,18 @@ interface WeekStripProps {
   today: WeekdayId;
   /** Nombre d'exercices programmés par jour, pour signaler les jours pleins. */
   counts: Record<WeekdayId, number>;
+  /** Jours bousculés cette semaine par rapport au programme. */
+  shifted?: ReadonlySet<WeekdayId>;
   onChange: (day: WeekdayId) => void;
 }
 
-export function WeekStrip({ value, today, counts, onChange }: WeekStripProps) {
+export function WeekStrip({ value, today, counts, shifted, onChange }: WeekStripProps) {
   return (
     <div role="tablist" aria-label="Jour de la semaine" className="flex gap-1.5">
       {WEEKDAYS.map((day) => {
         const selected = day.id === value;
         const count = counts[day.id];
+        const moved = shifted?.has(day.id) ?? false;
 
         return (
           <button
@@ -26,7 +29,7 @@ export function WeekStrip({ value, today, counts, onChange }: WeekStripProps) {
             aria-selected={selected}
             aria-label={`${day.label}${day.id === today ? " (aujourd'hui)" : ""}${
               count > 0 ? ` — ${count} exercices` : " — repos"
-            }`}
+            }${moved ? " — décalé cette semaine" : ""}`}
             onClick={() => onChange(day.id)}
             className={`relative flex flex-1 flex-col items-center gap-1.5 rounded-card border py-2.5 transition-colors ${
               selected
@@ -45,10 +48,19 @@ export function WeekStrip({ value, today, counts, onChange }: WeekStripProps) {
               {day.letter}
             </span>
 
+            {/* Un jour décalé garde son repère, cerclé pour se distinguer du plan habituel. */}
             <span
               aria-hidden="true"
               className={`size-1.5 rounded-pill transition-colors ${
-                count > 0 ? (selected ? "bg-accent" : "bg-ink-faint") : "bg-transparent"
+                moved
+                  ? count > 0
+                    ? "bg-accent ring-2 ring-accent/30"
+                    : "ring-1 ring-accent/60"
+                  : count > 0
+                    ? selected
+                      ? "bg-accent"
+                      : "bg-ink-faint"
+                    : "bg-transparent"
               }`}
             />
 

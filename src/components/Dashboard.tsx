@@ -281,6 +281,7 @@ export function Dashboard() {
           onManagePrograms={() => setManagingPrograms(true)}
           onBrowseTemplates={() => setBrowsingTemplates(true)}
           onWarmup={startWarmup}
+          onWeekChanged={(message) => flash(message, "Annuler")}
         />
       ) : (
         <LibraryView onOpenExercise={setSelectedId} onAdd={() => setAdding(true)} />
