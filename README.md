@@ -37,6 +37,13 @@ l'app le fait savoir.
   durée saisie à la main jusqu'à 10 min, en plein écran, décompte adossé à un instant de
   fin pour ne pas dériver. L'écran reste allumé pendant le repos là où le navigateur le
   permet — le téléphone posé sur le banc ne se verrouille pas.
+- **Alerte de fin de repos** (Android) : proposée au premier repos, jamais au
+  chargement. App en arrière-plan ou téléphone verrouillé, une notification silencieuse
+  affiche l'heure de fin — « Repos jusqu'à 14:32 » reste juste sans se mettre à jour —
+  avec « +30 s » et « Passer », puis une alerte qui vibre quand le repos est fini. App
+  ouverte, l'écran du minuteur suffit et les notifications s'effacent. Sans serveur,
+  elle dépend du navigateur qui garde la page en vie : fiable pour des repos de
+  quelques minutes, pas garantie au-delà.
 - **Échauffement à son rythme** avant la séance, depuis la carte d'avancement : pas de
   durée à choisir, un chrono compte depuis le début et « Fin de l'échauffement » enchaîne
   un repos post-échauffement, réglable sur le même écran, avant la première série. « Fin,

@@ -21,6 +21,24 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    id: "2026-12-03-notifications-repos",
+    date: "2026-12-03",
+    notes: [
+      {
+        kind: "nouveau",
+        title: "Prévenu à la fin du repos",
+        description:
+          "Active l'alerte depuis l'écran du repos : téléphone verrouillé ou app en arrière-plan, une notification sonne quand c'est à toi.",
+      },
+      {
+        kind: "nouveau",
+        title: "Le repos dans tes notifications",
+        description:
+          "Pendant le repos, une notification discrète affiche l'heure de fin, avec « +30 s » et « Passer » sans rouvrir l'app. La pastille « Alerte » en haut de l'écran du repos la coupe ou la rallume.",
+      },
+    ],
+  },
+  {
     id: "2026-12-03-chrono-global",
     date: "2026-12-03",
     notes: [
