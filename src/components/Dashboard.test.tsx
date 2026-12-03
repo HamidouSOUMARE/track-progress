@@ -22,6 +22,8 @@ beforeEach(() => {
     programs: [],
     activeProgramId: null,
     lastDeletion: null,
+    weekPlan: null,
+    stopwatch: { startedAt: null, elapsedMs: 0 },
     warmupRestSeconds: 60,
     // Les nouveautés ont leurs propres tests : on les tient à l'écart des autres.
     lastSeenRelease: RELEASES[0]?.id ?? null,
@@ -1042,16 +1044,66 @@ describe("parcours de suivi", () => {
 
   it("n'enchaîne rien quand le repos d'après est sur Aucun", async () => {
     useTrackerStore.setState({ warmupRestSeconds: 0 });
+    planToday("squat");
+
+    render(<Dashboard />);
+
+    const progress = screen.getByLabelText(/avancement de la séance/i);
+    fireEvent.click(within(progress).getByRole("button", { name: /s'échauffer/i }));
+    const warmup = screen.getByRole("timer");
+    fireEvent.click(within(warmup).getByRole("button", { name: /fin de l'échauffement/i }));
+
+    await waitForElementToBeRemoved(() => screen.queryByRole("timer"));
+  });
+
+  it("ne propose plus l'échauffement depuis la fiche d'un exercice", () => {
     useTrackerStore.getState().startTracking("squat", 100);
 
     render(<Dashboard />);
 
     const sheet = openExercise("Squat");
-    fireEvent.click(within(sheet).getByRole("button", { name: /s'échauffer/i }));
-    const warmup = screen.getByRole("timer");
-    expect(warmup.textContent).toMatch(/avant squat/i);
-    fireEvent.click(within(warmup).getByRole("button", { name: /fin de l'échauffement/i }));
+    expect(within(sheet).queryByRole("button", { name: /s'échauffer/i })).toBeNull();
+  });
 
-    await waitForElementToBeRemoved(() => screen.queryByRole("timer"));
+  it("passe de l'échauffement au chrono libre, qui continue une fois réduit", () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    try {
+      planToday("squat");
+
+      render(<Dashboard />);
+
+      const progress = screen.getByLabelText(/avancement de la séance/i);
+      fireEvent.click(within(progress).getByRole("button", { name: /s'échauffer/i }));
+      fireEvent.click(
+        within(screen.getByRole("timer")).getByRole("button", { name: /repos au chrono/i }),
+      );
+
+      const chrono = screen.getByRole("timer", { name: /chrono/i });
+      expect(chrono.textContent).toMatch(/0:00/);
+
+      act(() => {
+        vi.advanceTimersByTime(75_000);
+      });
+      expect(chrono.textContent).toMatch(/1:1[56]/);
+
+      fireEvent.click(within(chrono).getByRole("button", { name: /réduire/i }));
+      expect(screen.getByRole("button", { name: /ouvrir le chrono — 1:1[56]/i })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("lance le chrono global depuis sa pastille, et l'arrête", () => {
+    render(<Dashboard />);
+
+    fireEvent.click(screen.getByRole("button", { name: /lancer le chrono/i }));
+    const chrono = screen.getByRole("timer", { name: /chrono/i });
+
+    fireEvent.click(within(chrono).getByRole("button", { name: /^pause$/i }));
+    expect(useTrackerStore.getState().stopwatch.startedAt).toBeNull();
+
+    fireEvent.click(within(chrono).getByRole("button", { name: /arrêter le chrono/i }));
+    expect(useTrackerStore.getState().stopwatch).toEqual({ startedAt: null, elapsedMs: 0 });
   });
 });

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { DurationPicker } from "@/components/DurationPicker";
+import { StopwatchIcon } from "@/components/Stopwatch";
 import { MAX_REST_SECONDS, formatCountdown } from "@/lib/session";
 import { useWakeLock } from "@/lib/use-wake-lock";
 
@@ -39,6 +40,8 @@ interface RestTimerProps {
   /** Repos enchaîné après l'échauffement, réglable depuis son écran. */
   warmupRest: number;
   onWarmupRestChange: (seconds: number) => void;
+  /** Termine l'échauffement et gère le repos au chrono libre. */
+  onWarmupChrono: () => void;
   onExtend: (seconds: number) => void;
   onDismiss: () => void;
 }
@@ -59,6 +62,7 @@ export function RestTimer({
   rest,
   warmupRest,
   onWarmupRestChange,
+  onWarmupChrono,
   onExtend,
   onDismiss,
 }: RestTimerProps) {
@@ -211,13 +215,24 @@ export function RestTimer({
 
           {warmup ? (
             <div className="relative flex w-full max-w-xs flex-col items-center gap-6">
-              <button
-                type="button"
-                onClick={onDismiss}
-                className="rounded-pill bg-accent px-8 py-3 text-sm font-bold text-accent-ink transition-transform active:scale-95"
-              >
-                Fin de l&apos;échauffement
-              </button>
+              <div className="flex flex-col items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onDismiss}
+                  className="rounded-pill bg-accent px-8 py-3 text-sm font-bold text-accent-ink transition-transform active:scale-95"
+                >
+                  Fin de l&apos;échauffement
+                </button>
+                {/* Sans durée imposée : le chrono compte, on reprend quand on veut. */}
+                <button
+                  type="button"
+                  onClick={onWarmupChrono}
+                  className="flex items-center gap-2 rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/40 hover:text-accent"
+                >
+                  <StopwatchIcon />
+                  Fin, repos au chrono
+                </button>
+              </div>
               <DurationPicker
                 legend="Repos ensuite, avant la première série"
                 value={warmupRest}

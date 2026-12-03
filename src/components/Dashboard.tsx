@@ -13,6 +13,7 @@ import { ImportHelpSheet } from "@/components/ImportHelpSheet";
 import { LibraryView } from "@/components/LibraryView";
 import { ProgramsSheet } from "@/components/ProgramsSheet";
 import { SessionView } from "@/components/SessionView";
+import { Stopwatch } from "@/components/Stopwatch";
 import { TemplatesSheet } from "@/components/TemplatesSheet";
 import { RestTimer, type TimerPeriod } from "@/components/RestTimer";
 import { Toast, type ToastMessage } from "@/components/Toast";
@@ -49,6 +50,7 @@ export function Dashboard() {
   const warmupRestSeconds = useTrackerStore((state) => state.warmupRestSeconds);
   const setWarmupRestSeconds = useTrackerStore((state) => state.setWarmupRestSeconds);
   const markReleaseSeen = useTrackerStore((state) => state.markReleaseSeen);
+  const restartStopwatch = useTrackerStore((state) => state.restartStopwatch);
   const hydrated = useHydrated();
 
   const [view, setView] = useState<View>("session");
@@ -62,6 +64,7 @@ export function Dashboard() {
   const [rest, setRest] = useState<TimerPeriod | null>(null);
   const [importHelp, setImportHelp] = useState<{ error: string | null } | null>(null);
   const [readingNews, setReadingNews] = useState(false);
+  const [chronoOpen, setChronoOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const latestRelease = RELEASES[0];
@@ -136,6 +139,13 @@ export function Dashboard() {
         afterWarmup: true,
       };
     });
+  };
+
+  /** Échauffement fini, repos géré librement : le chrono part de zéro, en grand. */
+  const warmupToChrono = () => {
+    setRest(null);
+    restartStopwatch();
+    setChronoOpen(true);
   };
 
   const flash = (message: string, actionLabel?: string) => {
@@ -307,7 +317,6 @@ export function Dashboard() {
         onUndoable={(message) => flash(message, "Annuler")}
         onRestStart={startRest}
         onRestStop={() => setRest(null)}
-        onWarmup={startWarmup}
       />
 
       <AddExerciseDialog
@@ -356,10 +365,13 @@ export function Dashboard() {
         onConfirm={handleImport}
       />
 
+      <Stopwatch open={chronoOpen} onOpenChange={setChronoOpen} />
+
       <RestTimer
         rest={rest}
         warmupRest={warmupRestSeconds}
         onWarmupRestChange={setWarmupRestSeconds}
+        onWarmupChrono={warmupToChrono}
         onExtend={(seconds) =>
           setRest((current) =>
             current?.kind === "rest"
