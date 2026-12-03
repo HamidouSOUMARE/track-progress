@@ -55,9 +55,19 @@ interface Handlers {
   install?: (event: { waitUntil: (task: Promise<unknown>) => void }) => void;
   activate?: (event: { waitUntil: (task: Promise<unknown>) => void }) => void;
   fetch?: (event: { request: unknown; respondWith: (task: Promise<Response>) => void }) => void;
+  notificationclick?: (event: {
+    action: string;
+    notification: { close: () => void };
+    waitUntil: (task: Promise<unknown>) => void;
+  }) => void;
 }
 
-function load(fetchImpl: typeof fetch) {
+interface FakeWindow {
+  postMessage: ReturnType<typeof vi.fn>;
+  focus: ReturnType<typeof vi.fn>;
+}
+
+function load(fetchImpl: typeof fetch, windows: FakeWindow[] = []) {
   const handlers: Handlers = {};
   const skipWaiting = vi.fn();
   const claim = vi.fn();
@@ -68,13 +78,17 @@ function load(fetchImpl: typeof fetch) {
       handlers[type] = handler;
     },
     skipWaiting,
-    clients: { claim },
+    clients: {
+      claim,
+      matchAll: vi.fn(async () => windows),
+      openWindow: vi.fn(async () => undefined),
+    },
     location: { origin: ORIGIN },
   };
 
   new Function("self", "caches", "fetch", SOURCE)(self, caches.api, fetchImpl);
 
-  return { handlers, skipWaiting, claim, caches };
+  return { handlers, skipWaiting, claim, caches, clients: self.clients };
 }
 
 function request(url: string, options: { method?: string; mode?: string } = {}) {
@@ -187,5 +201,60 @@ describe("requêtes laissées de côté", () => {
     const { handlers } = load(online as never);
 
     expect(await respond(handlers, request(`${ORIGIN}/`, { method: "POST" }))).toBeNull();
+  });
+});
+
+describe("notifications du repos", () => {
+  async function click(handlers: Handlers, action: string) {
+    const close = vi.fn();
+    const tasks: Promise<unknown>[] = [];
+    handlers.notificationclick?.({
+      action,
+      notification: { close },
+      waitUntil: (task) => tasks.push(task),
+    });
+    await Promise.all(tasks);
+    return close;
+  }
+
+  function fakeWindow(): FakeWindow {
+    return { postMessage: vi.fn(), focus: vi.fn(async () => undefined) };
+  }
+
+  it("relaie +30 s à la page sans l'ouvrir", async () => {
+    const page = fakeWindow();
+    const { handlers } = load(online as never, [page]);
+
+    const close = await click(handlers, "extend");
+
+    expect(close).toHaveBeenCalled();
+    expect(page.postMessage).toHaveBeenCalledWith({ type: "rest-action", action: "extend" });
+    expect(page.focus).not.toHaveBeenCalled();
+  });
+
+  it("relaie Passer à la page", async () => {
+    const page = fakeWindow();
+    const { handlers } = load(online as never, [page]);
+
+    await click(handlers, "skip");
+
+    expect(page.postMessage).toHaveBeenCalledWith({ type: "rest-action", action: "skip" });
+  });
+
+  it("ramène l'app au premier plan quand on touche la notification", async () => {
+    const page = fakeWindow();
+    const { handlers } = load(online as never, [page]);
+
+    await click(handlers, "");
+
+    expect(page.focus).toHaveBeenCalled();
+  });
+
+  it("rouvre l'app si elle a été fermée", async () => {
+    const { handlers, clients } = load(online as never, []);
+
+    await click(handlers, "");
+
+    expect(clients.openWindow).toHaveBeenCalledWith("/");
   });
 });

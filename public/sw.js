@@ -13,7 +13,7 @@
 
 const CACHE = "track-progress-v1";
 const FALLBACK = "/";
-const SHELL = [FALLBACK, "/manifest.webmanifest", "/icon.svg"];
+const SHELL = [FALLBACK, "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/badge-96.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -87,3 +87,31 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(request.mode === "navigate" ? networkFirst(request) : cacheFirst(request));
 });
+
+/*
+ * Notifications du repos. Les boutons +30 s et Passer agissent sans ouvrir
+ * l'app : on relaie le geste à la page, qui tient le minuteur. Un appui sur la
+ * notification elle-même ramène l'app au premier plan.
+ */
+self.addEventListener("notificationclick", (event) => {
+  const action = event.action;
+  event.notification.close();
+  event.waitUntil(onNotificationClick(action));
+});
+
+async function onNotificationClick(action) {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const client = windows[0];
+
+  if (action === "extend" || action === "skip") {
+    client?.postMessage({ type: "rest-action", action });
+    return;
+  }
+
+  if (client) {
+    await client.focus();
+    return;
+  }
+
+  await self.clients.openWindow("/");
+}
