@@ -21,6 +21,24 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    id: "2026-12-03-chrono-global",
+    date: "2026-12-03",
+    notes: [
+      {
+        kind: "nouveau",
+        title: "Un chrono toujours sous la main",
+        description:
+          "La pastille « Chrono » en bas à droite le lance d'un tap. Ouvert en grand : pause, « Repartir de 0 » entre deux séries. Réduit, il continue de tourner pendant que tu notes ta série.",
+      },
+      {
+        kind: "ameliore",
+        title: "De l'échauffement au chrono",
+        description:
+          "À la fin de l'échauffement, « Fin, repos au chrono » lance le chrono libre pour gérer ton repos comme tu veux. L'échauffement se lance désormais depuis la carte d'avancement de la séance, plus depuis chaque exercice.",
+      },
+    ],
+  },
+  {
     id: "2026-12-03-decaler-seance",
     date: "2026-12-03",
     notes: [
