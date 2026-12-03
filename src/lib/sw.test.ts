@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Le service worker vit dans public/ et n'est pas compilé avec l'app. On charge
@@ -55,12 +55,23 @@ interface Handlers {
   install?: (event: { waitUntil: (task: Promise<unknown>) => void }) => void;
   activate?: (event: { waitUntil: (task: Promise<unknown>) => void }) => void;
   fetch?: (event: { request: unknown; respondWith: (task: Promise<Response>) => void }) => void;
-  message?: (event: { data: unknown; waitUntil: (task: Promise<unknown>) => void }) => void;
-  notificationclick?: (event: {
-    action: string;
-    notification: { close: () => void };
+  push?: (event: {
+    data: { json: () => unknown } | null;
     waitUntil: (task: Promise<unknown>) => void;
   }) => void;
+  notificationclick?: (event: {
+    action: string;
+    notification: FakeNotification;
+    waitUntil: (task: Promise<unknown>) => void;
+  }) => void;
+}
+
+interface FakeNotification {
+  close: () => void;
+  body?: string;
+  tag?: string;
+  data?: unknown;
+  actions?: unknown[];
 }
 
 interface FakeWindow {
@@ -215,125 +226,92 @@ describe("requêtes laissées de côté", () => {
 });
 
 describe("notifications du repos", () => {
-  const ongoing = { title: "Repos jusqu'à 14:32", options: { body: "Squat", tag: "rest" } };
-  const finished = { title: "À toi ! Repos terminé", options: { body: "Squat", tag: "rest" } };
+  const finished = {
+    type: "rest-finished",
+    restId: "repos-1",
+    title: "À toi ! Repos terminé",
+    options: { body: "Squat", tag: "rest", renotify: true },
+  };
 
   function fakeWindow(visibilityState: DocumentVisibilityState = "hidden"): FakeWindow {
     return { postMessage: vi.fn(), focus: vi.fn(async () => undefined), visibilityState };
   }
 
-  /** Lance un message sans attendre sa fin : le worker reste éveillé jusqu'au repos. */
-  function send(handlers: Handlers, data: unknown) {
+  async function push(handlers: Handlers, payload: unknown) {
     const tasks: Promise<unknown>[] = [];
-    handlers.message?.({ data, waitUntil: (task) => tasks.push(task) });
-    return tasks;
+    handlers.push?.({ data: { json: () => payload }, waitUntil: (task) => tasks.push(task) });
+    await Promise.all(tasks);
   }
 
-  function click(handlers: Handlers, action: string) {
+  async function click(handlers: Handlers, action: string, data?: unknown) {
     const close = vi.fn();
     const tasks: Promise<unknown>[] = [];
     handlers.notificationclick?.({
       action,
-      notification: { close },
+      notification: { close, body: "Squat", tag: "rest", data, actions: [] },
       waitUntil: (task) => tasks.push(task),
     });
-    return { close, tasks };
+    await Promise.all(tasks);
+    return close;
   }
 
-  async function flush() {
-    await vi.advanceTimersByTimeAsync(0);
-  }
-
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("sonne la fin du repos alors que la page est en pause", async () => {
+  it("sonne la fin du repos à l'arrivée du push, téléphone verrouillé", async () => {
     const { handlers, showNotification } = load(online as never, [fakeWindow("hidden")]);
 
-    const tasks = send(handlers, {
-      type: "rest-schedule",
-      endsAt: Date.now() + 90_000,
-      ongoing,
-      finished,
-    });
+    await push(handlers, finished);
 
-    expect(tasks).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(89_000);
-    expect(showNotification).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(1_000);
     expect(showNotification).toHaveBeenCalledWith(finished.title, finished.options);
-    await Promise.all(tasks);
   });
 
   it("reste muet quand l'app est sous les yeux", async () => {
     const { handlers, showNotification } = load(online as never, [fakeWindow("visible")]);
 
-    send(handlers, { type: "rest-schedule", endsAt: Date.now() + 1_000, ongoing, finished });
-    await vi.advanceTimersByTimeAsync(1_000);
+    await push(handlers, finished);
 
     expect(showNotification).not.toHaveBeenCalled();
   });
 
-  it("oublie un repos annulé", async () => {
-    const { handlers, showNotification } = load(online as never, [fakeWindow()]);
+  it("ignore un push qui n'est pas une fin de repos", async () => {
+    const { handlers, showNotification } = load(online as never, []);
 
-    const tasks = send(handlers, {
-      type: "rest-schedule",
-      endsAt: Date.now() + 1_000,
-      ongoing,
-      finished,
-    });
-    send(handlers, { type: "rest-cancel" });
-    await vi.advanceTimersByTimeAsync(5_000);
+    await push(handlers, { type: "autre", title: "?" });
 
     expect(showNotification).not.toHaveBeenCalled();
-    // Le worker n'a plus de raison de rester éveillé.
-    await Promise.all(tasks);
   });
 
-  it("ignore un message mal formé", () => {
-    const { handlers } = load(online as never);
-
-    expect(send(handlers, { type: "rest-schedule", endsAt: "bientôt" })).toHaveLength(0);
-  });
-
-  it("allonge le repos de 30 s sans réveiller la page", async () => {
+  it("allonge le repos de 30 s auprès du serveur, sans réveiller la page", async () => {
     const page = fakeWindow();
     const { handlers, showNotification } = load(online as never, [page]);
-    const endsAt = new Date("2026-12-03T14:32:00").getTime();
-    vi.setSystemTime(endsAt - 60_000);
-    send(handlers, { type: "rest-schedule", endsAt, ongoing, finished });
+    const endsAt = new Date("2026-12-03T14:32:10").getTime();
 
-    const { close } = click(handlers, "extend");
-    await flush();
+    const close = await click(handlers, "extend", { kind: "ongoing", restId: "repos-1", endsAt });
 
     expect(close).toHaveBeenCalled();
+    expect(online).toHaveBeenCalledWith(
+      "/api/rest-alarms/repos-1",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ type: "reschedule", endsAt: endsAt + 30_000 }),
+      }),
+    );
+    expect(showNotification).toHaveBeenCalledWith(
+      "Repos jusqu'à 14:32:40",
+      expect.objectContaining({ silent: true, data: expect.objectContaining({ endsAt: endsAt + 30_000 }) }),
+    );
     expect(page.postMessage).toHaveBeenCalledWith({ type: "rest-action", action: "extend" });
-    expect(showNotification).toHaveBeenCalledWith("Repos jusqu'à 14:32", ongoing.options);
     expect(page.focus).not.toHaveBeenCalled();
-
-    // La fin prévue est repoussée : rien à 14:32:00, l'alerte à 14:32:30.
-    showNotification.mockClear();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(showNotification).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(showNotification).toHaveBeenCalledWith(finished.title, finished.options);
   });
 
-  it("passe le repos : plus d'alerte de fin, et la page est prévenue", async () => {
+  it("annule l'alerte du serveur quand on passe le repos", async () => {
     const page = fakeWindow();
     const { handlers, showNotification } = load(online as never, [page]);
-    send(handlers, { type: "rest-schedule", endsAt: Date.now() + 10_000, ongoing, finished });
 
-    click(handlers, "skip");
-    await vi.advanceTimersByTimeAsync(20_000);
+    await click(handlers, "skip", { kind: "ongoing", restId: "repos-1", endsAt: 0 });
 
+    expect(online).toHaveBeenCalledWith(
+      "/api/rest-alarms/repos-1",
+      expect.objectContaining({ body: JSON.stringify({ type: "cancel" }) }),
+    );
     expect(page.postMessage).toHaveBeenCalledWith({ type: "rest-action", action: "skip" });
     expect(showNotification).not.toHaveBeenCalled();
   });
@@ -342,7 +320,7 @@ describe("notifications du repos", () => {
     const page = fakeWindow();
     const { handlers } = load(online as never, [page]);
 
-    await Promise.all(click(handlers, "").tasks);
+    await click(handlers, "");
 
     expect(page.focus).toHaveBeenCalled();
   });
@@ -350,7 +328,7 @@ describe("notifications du repos", () => {
   it("rouvre l'app si elle a été fermée", async () => {
     const { handlers, clients } = load(online as never, []);
 
-    await Promise.all(click(handlers, "").tasks);
+    await click(handlers, "");
 
     expect(clients.openWindow).toHaveBeenCalledWith("/");
   });
