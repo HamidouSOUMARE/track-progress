@@ -27,6 +27,7 @@ beforeEach(() => {
     programs: [],
     activeProgramId: null,
     lastDeletion: null,
+    weekPlan: null,
   });
 });
 
@@ -525,6 +526,47 @@ describe("updateExercise", () => {
 
     expect(store().exercises).toHaveLength(before);
     expect(store().exercises.find((item) => item.id === "tractions")?.name).toBe("Tractions");
+  });
+});
+
+describe("décaler une séance cette semaine", () => {
+  it("déplace la séance sans toucher au programme", () => {
+    const { program, workout } = programWithWorkout("mercredi", "Jambes");
+
+    const outcome = store().shiftWorkout(program.id, "mercredi", "jeudi", workout.id);
+
+    expect(outcome?.days.jeudi).toEqual([workout.id]);
+    expect(store().weekPlan?.days.mercredi).toEqual([]);
+    expect(store().programs[0]!.days.mercredi).toEqual([workout.id]);
+  });
+
+  it("s'annule comme une suppression", () => {
+    const { program, workout } = programWithWorkout("mercredi", "Jambes");
+
+    store().shiftWorkout(program.id, "mercredi", "jeudi", workout.id);
+    store().undoDelete();
+
+    expect(store().weekPlan).toBeNull();
+  });
+
+  it("saute une séance pour la semaine seulement", () => {
+    const { program, workout } = programWithWorkout("mercredi", "Jambes");
+
+    store().skipWorkout(program.id, "mercredi", workout.id);
+
+    expect(store().weekPlan?.days.mercredi).toEqual([]);
+    expect(store().programs[0]!.days.mercredi).toEqual([workout.id]);
+  });
+
+  it("répercute sur la semaine ajustée une journée modifiée entre-temps", () => {
+    const { program, workout } = programWithWorkout("mercredi", "Jambes");
+    const other = store().createWorkout(program.id, "Haut")!;
+
+    store().shiftWorkout(program.id, "mercredi", "jeudi", workout.id);
+    store().assignWorkout(program.id, "samedi", other.id);
+
+    expect(store().weekPlan?.days.samedi).toEqual([other.id]);
+    expect(store().programs[0]!.days.samedi).toEqual([other.id]);
   });
 });
 

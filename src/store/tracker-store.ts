@@ -21,6 +21,14 @@ import {
 } from "@/lib/session";
 import { isRecord } from "@/lib/progress";
 import { adoptTemplate } from "@/lib/templates";
+import {
+  effectiveDays,
+  isPlanCurrent,
+  moveWorkout,
+  weekStamp,
+  type ShiftOutcome,
+  type WeekPlan,
+} from "@/lib/week-shift";
 import type {
   Exercise,
   Goal,
@@ -94,6 +102,7 @@ export type Deletion =
     }
   | { type: "program"; program: Program; index: number; wasActive: boolean }
   | { type: "archive"; exerciseId: string; previous: boolean }
+  | { type: "week"; previous: WeekPlan | null }
   | {
       type: "workout";
       programId: string;
@@ -119,6 +128,8 @@ export interface TrackerSnapshot {
 interface TrackerState extends TrackerSnapshot {
   lastDeletion: Deletion | null;
   selectedDay: SelectedDay | null;
+  /** Décalages de la semaine en cours, sans toucher au programme. */
+  weekPlan: WeekPlan | null;
   /** Repos enchaîné après l'échauffement, avant la première série. 0 pour aucun. */
   warmupRestSeconds: number;
   /** Dernière version dont les nouveautés ont été vues. */
@@ -143,6 +154,17 @@ interface TrackerState extends TrackerSnapshot {
   deleteProgram: (programId: string) => void;
   setActiveProgram: (programId: string | null) => void;
   selectDay: (day: WeekdayId) => void;
+  /** Déplace une séance pour cette semaine seulement ; la suite glisse si besoin. */
+  shiftWorkout: (
+    programId: string,
+    from: WeekdayId,
+    to: WeekdayId,
+    workoutId: string,
+  ) => ShiftOutcome | null;
+  /** Retire une séance de la semaine en cours, sans la retirer du programme. */
+  skipWorkout: (programId: string, day: WeekdayId, workoutId: string) => void;
+  /** Revient au programme habituel pour la semaine en cours. */
+  resetWeek: () => void;
   setWarmupRestSeconds: (seconds: number) => void;
   markReleaseSeen: (releaseId: string) => void;
   createWorkout: (programId: string, name: string) => Workout | null;
@@ -208,6 +230,27 @@ function mapWorkout(
   );
 }
 
+/**
+ * Modifier une journée pendant une semaine ajustée doit se voir tout de suite :
+ * le changement vaut pour le programme et pour la semaine en cours.
+ */
+function patchWeekPlan(
+  state: Pick<TrackerState, "weekPlan" | "programs">,
+  programId: string,
+  day: WeekdayId,
+  update: (ids: string[]) => string[],
+): WeekPlan | null {
+  const program = state.programs.find((item) => item.id === programId);
+  if (!program || !isPlanCurrent(state.weekPlan, program)) {
+    return state.weekPlan;
+  }
+
+  return {
+    ...state.weekPlan,
+    days: { ...state.weekPlan.days, [day]: update(state.weekPlan.days[day] ?? []) },
+  };
+}
+
 export function migrateSnapshot(persisted: unknown, version: number): TrackerSnapshot {
   const snapshot = (persisted ?? {}) as Partial<TrackerSnapshot>;
   const trackings = snapshot.trackings ?? {};
@@ -261,6 +304,7 @@ export const useTrackerStore = create<TrackerState>()(
       activeProgramId: null,
       lastDeletion: null,
       selectedDay: null,
+      weekPlan: null,
       warmupRestSeconds: DEFAULT_WARMUP_REST_SECONDS,
       lastSeenRelease: null,
 
@@ -617,6 +661,46 @@ export const useTrackerStore = create<TrackerState>()(
         set({ selectedDay: { day, date: todayStamp() } });
       },
 
+      shiftWorkout: (programId, from, to, workoutId) => {
+        const state = get();
+        const program = state.programs.find((item) => item.id === programId);
+        if (!program) {
+          return null;
+        }
+
+        const outcome = moveWorkout(effectiveDays(program, state.weekPlan), from, to, workoutId);
+        set({
+          weekPlan: { week: weekStamp(), programId, days: outcome.days },
+          lastDeletion: { type: "week", previous: state.weekPlan },
+        });
+        return outcome;
+      },
+
+      skipWorkout: (programId, day, workoutId) => {
+        const state = get();
+        const program = state.programs.find((item) => item.id === programId);
+        if (!program) {
+          return;
+        }
+
+        const days = effectiveDays(program, state.weekPlan);
+        set({
+          weekPlan: {
+            week: weekStamp(),
+            programId,
+            days: { ...days, [day]: days[day].filter((id) => id !== workoutId) },
+          },
+          lastDeletion: { type: "week", previous: state.weekPlan },
+        });
+      },
+
+      resetWeek: () => {
+        set((state) => ({
+          weekPlan: null,
+          lastDeletion: { type: "week", previous: state.weekPlan },
+        }));
+      },
+
       setWarmupRestSeconds: (seconds) => {
         set({ warmupRestSeconds: clampDuration(seconds, MAX_REST_SECONDS) });
       },
@@ -691,6 +775,9 @@ export const useTrackerStore = create<TrackerState>()(
 
             return { ...program, days: { ...program.days, [day]: [...program.days[day], workoutId] } };
           }),
+          weekPlan: patchWeekPlan(state, programId, day, (ids) =>
+            ids.includes(workoutId) ? ids : [...ids, workoutId],
+          ),
         }));
       },
 
@@ -703,6 +790,9 @@ export const useTrackerStore = create<TrackerState>()(
                   days: { ...program.days, [day]: program.days[day].filter((id) => id !== workoutId) },
                 }
               : program,
+          ),
+          weekPlan: patchWeekPlan(state, programId, day, (ids) =>
+            ids.filter((id) => id !== workoutId),
           ),
         }));
       },
@@ -778,6 +868,10 @@ export const useTrackerStore = create<TrackerState>()(
               }),
               lastDeletion: null,
             };
+          }
+
+          if (deletion.type === "week") {
+            return { weekPlan: deletion.previous, lastDeletion: null };
           }
 
           if (deletion.type === "archive") {
@@ -880,6 +974,7 @@ export const useTrackerStore = create<TrackerState>()(
         programs,
         activeProgramId,
         selectedDay,
+        weekPlan,
         warmupRestSeconds,
         lastSeenRelease,
       }) => ({
@@ -888,6 +983,7 @@ export const useTrackerStore = create<TrackerState>()(
         programs,
         activeProgramId,
         selectedDay,
+        weekPlan,
         warmupRestSeconds,
         lastSeenRelease,
       }),
@@ -897,6 +993,7 @@ export const useTrackerStore = create<TrackerState>()(
       migrate: (persisted, version) => {
         const preferences = persisted as {
           selectedDay?: SelectedDay;
+          weekPlan?: WeekPlan;
           warmupRestSeconds?: number;
           lastSeenRelease?: string;
         } | null;
@@ -904,6 +1001,7 @@ export const useTrackerStore = create<TrackerState>()(
         return {
           ...migrateSnapshot(persisted, version),
           selectedDay: preferences?.selectedDay ?? null,
+          weekPlan: preferences?.weekPlan ?? null,
           warmupRestSeconds: clampDuration(
             preferences?.warmupRestSeconds ?? DEFAULT_WARMUP_REST_SECONDS,
             MAX_REST_SECONDS,
