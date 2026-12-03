@@ -21,6 +21,24 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    id: "2026-12-03-decaler-seance",
+    date: "2026-12-03",
+    notes: [
+      {
+        kind: "nouveau",
+        title: "Décale une séance ratée",
+        description:
+          "Un jour sans ? Appuie sur « Décaler » à côté de la séance et choisis un autre jour : la suite glisse toute seule si la place est prise. Ça ne vaut que pour la semaine, ton programme reprend lundi.",
+      },
+      {
+        kind: "nouveau",
+        title: "Rattrapage en un tap",
+        description:
+          "Une séance passée sans aucune série s'affiche sur la journée du jour, avec « La faire aujourd'hui ». « Revenir au programme » sous la semaine annule tous les décalages.",
+      },
+    ],
+  },
+  {
     id: "2026-10-27-echauffement-libre",
     date: "2026-10-27",
     notes: [

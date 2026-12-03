@@ -58,6 +58,11 @@ l'app le fait savoir.
   glisser-déposer par une poignée, ou aux flèches — qui restent le chemin accessible
   au clavier et au lecteur d'écran. Un seul est « suivi » à la
   fois et alimente la vue Séance.
+- **Décaler une séance** pour la semaine en cours seulement : un jour raté, la séance
+  se pose sur un autre jour et celles qui occupaient la place glissent au lendemain,
+  jusqu'au premier jour libre. Une séance passée restée sans série est proposée en
+  rattrapage sur la journée du jour. Le programme lui-même ne change pas : il reprend
+  tel quel le lundi suivant, ou plus tôt avec « Revenir au programme ».
 - **Programmes tout prêts** : Débuter, Corps complet, Haut / Bas, Push Pull Legs, Split
   par muscle, Force 5×5, Fessiers & jambes, Haut du corps, À la maison, Express 30 min —
   chacun décliné de 2 à 5 jours par semaine, sur les jours qu'on choisit (deux séances
