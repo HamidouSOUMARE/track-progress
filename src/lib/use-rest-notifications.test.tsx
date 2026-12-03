@@ -138,6 +138,44 @@ describe("useRestNotifications", () => {
     expect(onSkip).toHaveBeenCalled();
   });
 
+  it("confie la fin du repos au service worker quand il est actif", async () => {
+    const postMessage = vi.fn();
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: {
+        getRegistration: async () => ({
+          showNotification,
+          getNotifications,
+          active: { postMessage },
+        }),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      },
+    });
+    const rest = restEnding(60);
+    const { rerender } = setup(rest);
+
+    await waitFor(() =>
+      expect(postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "rest-schedule",
+          endsAt: rest.kind === "rest" ? rest.endsAt : 0,
+          finished: expect.objectContaining({ title: "À toi ! Repos terminé" }),
+        }),
+      ),
+    );
+
+    // Le worker sonne : la page, elle, ne double pas l'alerte.
+    act(() => setVisibility("hidden"));
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(showNotification).not.toHaveBeenCalledWith("À toi ! Repos terminé", expect.anything());
+
+    rerender({ rest: null });
+    await waitFor(() => expect(postMessage).toHaveBeenLastCalledWith({ type: "rest-cancel" }));
+  });
+
   it("reste muet quand l'alerte est coupée", async () => {
     setup(restEnding(30), false);
     act(() => setVisibility("hidden"));

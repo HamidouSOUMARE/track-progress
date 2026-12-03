@@ -101,15 +101,55 @@ export async function showRestNotification(spec: RestNotificationSpec): Promise<
   }
 }
 
-export async function closeRestNotification(): Promise<void> {
+/**
+ * Ferme la notification du repos. `onlyOngoing` épargne l'alerte de fin : un
+ * repos qui vient de se terminer doit rester signalé.
+ */
+export async function closeRestNotification(onlyOngoing = false): Promise<void> {
   try {
     const registration = await navigator.serviceWorker.getRegistration();
     const shown = (await registration?.getNotifications({ tag: REST_TAG })) ?? [];
     for (const notification of shown) {
-      notification.close();
+      const kind = (notification.data as { kind?: unknown } | null)?.kind;
+      if (!onlyOngoing || kind === "ongoing") {
+        notification.close();
+      }
     }
   } catch {
     // Rien à fermer.
+  }
+}
+
+/**
+ * Confie la fin du repos au service worker, qui continue de compter quand
+ * Chrome met la page en pause. Renvoie `false` sans worker actif.
+ */
+export async function scheduleRestInWorker(endsAt: number, caption: string): Promise<boolean> {
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const worker = registration?.active;
+    if (!worker) {
+      return false;
+    }
+
+    worker.postMessage({
+      type: "rest-schedule",
+      endsAt,
+      ongoing: ongoingRestNotification(endsAt, caption),
+      finished: finishedRestNotification(caption),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function cancelRestInWorker(): Promise<void> {
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    registration?.active?.postMessage({ type: "rest-cancel" });
+  } catch {
+    // Pas de worker : rien n'était confié.
   }
 }
 

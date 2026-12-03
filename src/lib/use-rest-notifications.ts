@@ -3,11 +3,13 @@
 import { useEffect, useRef } from "react";
 import type { TimerPeriod } from "@/components/RestTimer";
 import {
+  cancelRestInWorker,
   closeRestNotification,
   finishedRestNotification,
   isRestActionMessage,
   notificationsSupported,
   ongoingRestNotification,
+  scheduleRestInWorker,
   showRestNotification,
 } from "@/lib/rest-notifications";
 
@@ -24,6 +26,10 @@ const EXTEND_SECONDS = 30;
  * Relaie le repos dans les notifications quand l'app passe en arrière-plan :
  * l'heure de fin pendant le repos, puis une alerte quand il se termine. App
  * visible, l'écran du minuteur suffit et les notifications s'effacent.
+ *
+ * La fin du repos est attendue par le service worker : Chrome Android met en
+ * pause les minuteurs d'une page en arrière-plan, un minuteur ici sonnerait au
+ * retour dans l'app, trop tard.
  */
 export function useRestNotifications({
   rest,
@@ -31,7 +37,7 @@ export function useRestNotifications({
   onExtend,
   onSkip,
 }: RestNotificationsOptions): void {
-  const shownRef = useRef<"ongoing" | "finished" | null>(null);
+  const shownRef = useRef(false);
   const handlersRef = useRef({ onExtend, onSkip });
   const countdown = rest?.kind === "rest" ? rest : null;
 
@@ -43,7 +49,7 @@ export function useRestNotifications({
   useEffect(() => {
     if (!enabled) {
       if (shownRef.current) {
-        shownRef.current = null;
+        shownRef.current = false;
         void closeRestNotification();
       }
       return;
@@ -52,19 +58,18 @@ export function useRestNotifications({
     const sync = () => {
       if (document.visibilityState === "visible") {
         if (shownRef.current) {
-          shownRef.current = null;
+          shownRef.current = false;
           void closeRestNotification();
         }
         return;
       }
 
       if (countdown && countdown.endsAt > Date.now()) {
-        shownRef.current = "ongoing";
+        shownRef.current = true;
         void showRestNotification(ongoingRestNotification(countdown.endsAt, countdown.caption));
-      } else if (!countdown && shownRef.current === "ongoing") {
-        // Repos passé depuis la notification : il n'y a plus rien à suivre.
-        shownRef.current = null;
-        void closeRestNotification();
+      } else if (!countdown && shownRef.current) {
+        // Repos passé ou terminé : on retire le décompte, pas l'alerte de fin.
+        void closeRestNotification(true);
       }
     };
 
@@ -73,25 +78,33 @@ export function useRestNotifications({
     return () => document.removeEventListener("visibilitychange", sync);
   }, [enabled, countdown]);
 
-  // Fin du repos : l'alerte qui sonne, seulement si l'app n'est pas sous les yeux.
+  // Fin du repos : confiée au service worker, ou à la page faute de mieux.
   useEffect(() => {
-    if (!enabled || !countdown) {
+    if (!enabled || !countdown || countdown.endsAt <= Date.now()) {
       return;
     }
 
-    const delay = countdown.endsAt - Date.now();
-    if (delay <= 0) {
-      return;
-    }
+    let current = true;
+    let fallback: number | undefined;
 
-    const id = window.setTimeout(() => {
-      if (document.visibilityState === "hidden") {
-        shownRef.current = "finished";
-        void showRestNotification(finishedRestNotification(countdown.caption));
+    void scheduleRestInWorker(countdown.endsAt, countdown.caption).then((delegated) => {
+      if (delegated || !current) {
+        return;
       }
-    }, delay);
 
-    return () => window.clearTimeout(id);
+      fallback = window.setTimeout(() => {
+        if (document.visibilityState === "hidden") {
+          shownRef.current = true;
+          void showRestNotification(finishedRestNotification(countdown.caption));
+        }
+      }, countdown.endsAt - Date.now());
+    });
+
+    return () => {
+      current = false;
+      window.clearTimeout(fallback);
+      void cancelRestInWorker();
+    };
   }, [enabled, countdown]);
 
   // Boutons de la notification, relayés par le service worker.
