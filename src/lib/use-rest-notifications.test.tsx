@@ -6,19 +6,43 @@ import { useRestNotifications } from "@/lib/use-rest-notifications";
 let visibility: DocumentVisibilityState = "visible";
 const showNotification = vi.fn(async () => undefined);
 const close = vi.fn();
-const getNotifications = vi.fn(async () => [{ close }]);
+const getNotifications = vi.fn(async () => [{ close, data: { kind: "ongoing" } }]);
+const subscription = {
+  toJSON: () => ({
+    endpoint: "https://fcm.googleapis.com/fcm/send/abc",
+    keys: { p256dh: "cle", auth: "secret" },
+  }),
+};
+let pushManager: { getSubscription: () => Promise<unknown>; subscribe: () => Promise<unknown> } | undefined;
 let onMessage: ((event: MessageEvent) => void) | null = null;
+let fetchMock: ReturnType<typeof vi.fn>;
 
 function setVisibility(state: DocumentVisibilityState) {
   visibility = state;
   document.dispatchEvent(new Event("visibilitychange"));
 }
 
+/** Requêtes envoyées au serveur d'alertes, dans l'ordre. */
+function calls(): { url: string; method: string; body: Record<string, unknown> }[] {
+  return fetchMock.mock.calls.map(([url, init]) => ({
+    url: url as string,
+    method: (init as RequestInit).method ?? "GET",
+    body: JSON.parse((init as RequestInit).body as string) as Record<string, unknown>,
+  }));
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQ");
   visibility = "visible";
   showNotification.mockClear();
   close.mockClear();
+  fetchMock = vi.fn(async () => new Response("{}", { status: 201 }));
+  vi.stubGlobal("fetch", fetchMock);
+  pushManager = {
+    getSubscription: async () => subscription,
+    subscribe: async () => subscription,
+  };
   Object.defineProperty(document, "visibilityState", {
     configurable: true,
     get: () => visibility,
@@ -30,7 +54,7 @@ beforeEach(() => {
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
     value: {
-      getRegistration: async () => ({ showNotification, getNotifications }),
+      getRegistration: async () => ({ showNotification, getNotifications, pushManager }),
       addEventListener: (_type: string, listener: (event: MessageEvent) => void) => {
         onMessage = listener;
       },
@@ -43,11 +67,13 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
-function restEnding(inSeconds: number): TimerPeriod {
+function restEnding(inSeconds: number, key = 1): Extract<TimerPeriod, { kind: "rest" }> {
   return {
-    key: 1,
+    key,
     kind: "rest",
     endsAt: Date.now() + inSeconds * 1000,
     seconds: inSeconds,
@@ -67,35 +93,125 @@ function setup(rest: TimerPeriod | null, enabled = true) {
   return { ...hook, onExtend, onSkip };
 }
 
-describe("useRestNotifications", () => {
-  it("n'affiche rien tant que l'app est sous les yeux", async () => {
-    setup(restEnding(90));
+describe("alerte serveur", () => {
+  it("confie la fin du repos au serveur dès le début du repos", async () => {
+    const rest = restEnding(90);
+    setup(rest);
 
-    await act(async () => {
-      vi.advanceTimersByTime(91_000);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [request] = calls();
+    expect(request).toMatchObject({ url: "/api/rest-alarms", method: "POST" });
+    expect(request!.body).toMatchObject({
+      endsAt: rest.endsAt,
+      caption: "Série 2 sur 4 · Squat",
+      subscription: { endpoint: "https://fcm.googleapis.com/fcm/send/abc" },
     });
-
-    expect(showNotification).not.toHaveBeenCalled();
+    expect(request!.body.restId).toEqual(expect.any(String));
   });
 
-  it("pose le repos en cours quand l'app passe en arrière-plan", async () => {
+  it("transmet un +30 s comme nouvelle heure de fin", async () => {
+    const rest = restEnding(90);
+    const { rerender } = setup(rest);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    rerender({ rest: { ...rest, endsAt: rest.endsAt + 30_000, seconds: 120 } });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [start, update] = calls();
+    expect(update).toMatchObject({
+      url: `/api/rest-alarms/${start!.body.restId as string}`,
+      method: "PATCH",
+      body: { type: "reschedule", endsAt: rest.endsAt + 30_000 },
+    });
+  });
+
+  it("annule l'alerte quand le repos est passé avant la fin", async () => {
+    const { rerender } = setup(restEnding(90));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    rerender({ rest: null });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(calls()[1]).toMatchObject({ method: "PATCH", body: { type: "cancel" } });
+  });
+
+  it("n'annule rien quand le repos est allé à son terme", async () => {
+    const { rerender } = setup(restEnding(30));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      vi.advanceTimersByTime(31_000);
+    });
+    rerender({ rest: null });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("programme une nouvelle alerte pour le repos suivant", async () => {
+    const { rerender } = setup(restEnding(30, 1));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      vi.advanceTimersByTime(31_000);
+    });
+    rerender({ rest: restEnding(60, 2) });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [first, second] = calls();
+    expect(second!.method).toBe("POST");
+    expect(second!.body.restId).not.toBe(first!.body.restId);
+  });
+
+  it("ne contacte pas le serveur quand l'alerte est coupée", async () => {
+    setup(restEnding(30), false);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("notifications de la page", () => {
+  it("pose le repos en cours, à la seconde, quand l'app passe en arrière-plan", async () => {
     setup(restEnding(90));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
 
     act(() => setVisibility("hidden"));
 
     await waitFor(() => expect(showNotification).toHaveBeenCalledTimes(1));
-    expect(showNotification.mock.calls[0]).toEqual([
-      expect.stringMatching(/^Repos jusqu'à \d\d:\d\d$/),
-      expect.objectContaining({ body: "Série 2 sur 4 · Squat", silent: true }),
-    ]);
+    const [title, options] = showNotification.mock.calls[0] as unknown as [
+      string,
+      NotificationOptions,
+    ];
+    expect(title).toMatch(/^Repos jusqu'à \d\d:\d\d:\d\d$/);
+    expect(options).toMatchObject({ body: "Série 2 sur 4 · Squat", silent: true });
+    // Le service worker en a besoin pour +30 s et Passer.
+    expect(options.data).toMatchObject({ restId: calls()[0]!.body.restId });
   });
 
-  it("prévient à la fin du repos, téléphone verrouillé", async () => {
-    setup(restEnding(60));
+  it("laisse le serveur sonner la fin, sans doublon de la page", async () => {
+    setup(restEnding(30));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     act(() => setVisibility("hidden"));
 
     await act(async () => {
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(31_000);
+    });
+
+    expect(showNotification).not.toHaveBeenCalledWith("À toi ! Repos terminé", expect.anything());
+  });
+
+  it("sonne elle-même quand le serveur est injoignable", async () => {
+    fetchMock.mockRejectedValue(new Error("hors ligne"));
+    setup(restEnding(30));
+    act(() => setVisibility("hidden"));
+
+    await act(async () => {
+      vi.advanceTimersByTime(31_000);
     });
 
     await waitFor(() =>
@@ -116,18 +232,6 @@ describe("useRestNotifications", () => {
     await waitFor(() => expect(close).toHaveBeenCalled());
   });
 
-  it("garde l'alerte de fin quand l'écran du repos se retire seul", async () => {
-    const { rerender } = setup(restEnding(30));
-    act(() => setVisibility("hidden"));
-    await act(async () => {
-      vi.advanceTimersByTime(30_000);
-    });
-
-    rerender({ rest: null });
-
-    expect(close).not.toHaveBeenCalled();
-  });
-
   it("relaie les boutons +30 s et Passer de la notification", () => {
     const { onExtend, onSkip } = setup(restEnding(90));
 
@@ -136,53 +240,5 @@ describe("useRestNotifications", () => {
 
     expect(onExtend).toHaveBeenCalledWith(30);
     expect(onSkip).toHaveBeenCalled();
-  });
-
-  it("confie la fin du repos au service worker quand il est actif", async () => {
-    const postMessage = vi.fn();
-    Object.defineProperty(navigator, "serviceWorker", {
-      configurable: true,
-      value: {
-        getRegistration: async () => ({
-          showNotification,
-          getNotifications,
-          active: { postMessage },
-        }),
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      },
-    });
-    const rest = restEnding(60);
-    const { rerender } = setup(rest);
-
-    await waitFor(() =>
-      expect(postMessage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: "rest-schedule",
-          endsAt: rest.kind === "rest" ? rest.endsAt : 0,
-          finished: expect.objectContaining({ title: "À toi ! Repos terminé" }),
-        }),
-      ),
-    );
-
-    // Le worker sonne : la page, elle, ne double pas l'alerte.
-    act(() => setVisibility("hidden"));
-    await act(async () => {
-      vi.advanceTimersByTime(60_000);
-    });
-    expect(showNotification).not.toHaveBeenCalledWith("À toi ! Repos terminé", expect.anything());
-
-    rerender({ rest: null });
-    await waitFor(() => expect(postMessage).toHaveBeenLastCalledWith({ type: "rest-cancel" }));
-  });
-
-  it("reste muet quand l'alerte est coupée", async () => {
-    setup(restEnding(30), false);
-    act(() => setVisibility("hidden"));
-    await act(async () => {
-      vi.advanceTimersByTime(30_000);
-    });
-
-    expect(showNotification).not.toHaveBeenCalled();
   });
 });

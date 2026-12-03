@@ -27,14 +27,27 @@ export interface RestNotificationSpec {
 const ICON = "/icon-192.png";
 const BADGE = "/badge-96.png";
 
-/** L'heure de fin plutôt qu'un décompte : elle reste juste sans être mise à jour. */
+/**
+ * L'heure de fin plutôt qu'un décompte : elle reste juste sans être mise à
+ * jour. À la seconde près, puisqu'un repos se joue en secondes.
+ */
 export function formatClock(timestamp: number): string {
-  return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(
-    timestamp,
-  );
+  return new Intl.DateTimeFormat("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(timestamp);
 }
 
-export function ongoingRestNotification(endsAt: number, caption: string): RestNotificationSpec {
+/**
+ * `restId` et `endsAt` voyagent avec la notification : le service worker en a
+ * besoin pour décaler ou annuler l'alerte sans réveiller la page.
+ */
+export function ongoingRestNotification(
+  endsAt: number,
+  caption: string,
+  restId?: string,
+): RestNotificationSpec {
   return {
     title: `Repos jusqu'à ${formatClock(endsAt)}`,
     options: {
@@ -50,7 +63,7 @@ export function ongoingRestNotification(endsAt: number, caption: string): RestNo
         { action: "extend", title: "+30 s" },
         { action: "skip", title: "Passer" },
       ],
-      data: { kind: "ongoing" },
+      data: { kind: "ongoing", restId, endsAt },
     },
   };
 }
@@ -117,39 +130,6 @@ export async function closeRestNotification(onlyOngoing = false): Promise<void> 
     }
   } catch {
     // Rien à fermer.
-  }
-}
-
-/**
- * Confie la fin du repos au service worker, qui continue de compter quand
- * Chrome met la page en pause. Renvoie `false` sans worker actif.
- */
-export async function scheduleRestInWorker(endsAt: number, caption: string): Promise<boolean> {
-  try {
-    const registration = await navigator.serviceWorker.getRegistration();
-    const worker = registration?.active;
-    if (!worker) {
-      return false;
-    }
-
-    worker.postMessage({
-      type: "rest-schedule",
-      endsAt,
-      ongoing: ongoingRestNotification(endsAt, caption),
-      finished: finishedRestNotification(caption),
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function cancelRestInWorker(): Promise<void> {
-  try {
-    const registration = await navigator.serviceWorker.getRegistration();
-    registration?.active?.postMessage({ type: "rest-cancel" });
-  } catch {
-    // Pas de worker : rien n'était confié.
   }
 }
 

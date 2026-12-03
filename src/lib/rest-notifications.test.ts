@@ -11,10 +11,12 @@ describe("notifications du repos", () => {
   const endsAt = new Date("2026-12-03T14:32:10").getTime();
 
   it("annonce l'heure de fin plutôt qu'un décompte figé", () => {
-    expect(formatClock(endsAt)).toBe("14:32");
+    expect(formatClock(endsAt)).toBe("14:32:10");
 
-    const spec = ongoingRestNotification(endsAt, "Série 3 sur 4 · Squat");
-    expect(spec.title).toBe("Repos jusqu'à 14:32");
+    const spec = ongoingRestNotification(endsAt, "Série 3 sur 4 · Squat", "repos-1");
+    expect(spec.title).toBe("Repos jusqu'à 14:32:10");
+    // Le service worker décale ou annule l'alerte à partir de ces données.
+    expect(spec.options.data).toMatchObject({ kind: "ongoing", restId: "repos-1", endsAt });
     expect(spec.options.body).toBe("Série 3 sur 4 · Squat");
   });
 
