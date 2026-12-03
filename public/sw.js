@@ -89,10 +89,84 @@ self.addEventListener("fetch", (event) => {
 });
 
 /*
- * Notifications du repos. Les boutons +30 s et Passer agissent sans ouvrir
- * l'app : on relaie le geste à la page, qui tient le minuteur. Un appui sur la
- * notification elle-même ramène l'app au premier plan.
+ * Notifications du repos.
+ *
+ * Chrome Android met en pause les minuteurs d'une page en arrière-plan : la fin
+ * du repos est donc attendue ici, où le temps continue de passer. La page
+ * envoie l'heure de fin et les notifications toutes prêtes ; `waitUntil` garde
+ * le worker éveillé jusque-là (Chrome tolère environ cinq minutes).
+ *
+ * Les boutons +30 s et Passer agissent sur place, sans réveiller la page : elle
+ * est peut-être en pause. On la prévient quand même, pour qu'elle se recale à
+ * son réveil. Un appui sur la notification ramène l'app au premier plan.
  */
+const EXTEND_MS = 30000;
+
+/** Repos attendu : un seul à la fois, le suivant remplace le précédent. */
+let pendingRest = null;
+
+function cancelRest() {
+  if (pendingRest) {
+    clearTimeout(pendingRest.timer);
+    pendingRest.release();
+    pendingRest = null;
+  }
+}
+
+function scheduleRest(rest) {
+  cancelRest();
+
+  return new Promise((release) => {
+    const entry = { ...rest, release, timer: 0 };
+    entry.timer = setTimeout(() => {
+      pendingRest = null;
+      finishRest(entry).finally(release);
+    }, Math.max(0, rest.endsAt - Date.now()));
+    pendingRest = entry;
+  });
+}
+
+async function windowClients() {
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true });
+}
+
+/** App sous les yeux : l'écran du minuteur s'en charge déjà. */
+async function finishRest(rest) {
+  const windows = await windowClients();
+  if (windows.some((client) => client.visibilityState === "visible")) {
+    return;
+  }
+
+  await self.registration.showNotification(rest.finished.title, rest.finished.options);
+}
+
+function formatClock(timestamp) {
+  return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(
+    timestamp,
+  );
+}
+
+function isNotificationSpec(spec) {
+  return typeof spec === "object" && spec !== null && typeof spec.title === "string";
+}
+
+self.addEventListener("message", (event) => {
+  const data = event.data;
+
+  if (
+    data?.type === "rest-schedule" &&
+    typeof data.endsAt === "number" &&
+    isNotificationSpec(data.ongoing) &&
+    isNotificationSpec(data.finished)
+  ) {
+    event.waitUntil(
+      scheduleRest({ endsAt: data.endsAt, ongoing: data.ongoing, finished: data.finished }),
+    );
+  } else if (data?.type === "rest-cancel") {
+    cancelRest();
+  }
+});
+
 self.addEventListener("notificationclick", (event) => {
   const action = event.action;
   event.notification.close();
@@ -100,11 +174,24 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 async function onNotificationClick(action) {
-  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const windows = await windowClients();
   const client = windows[0];
 
   if (action === "extend" || action === "skip") {
+    const rest = pendingRest;
     client?.postMessage({ type: "rest-action", action });
+
+    if (action === "skip" || !rest) {
+      cancelRest();
+      return;
+    }
+
+    const endsAt = rest.endsAt + EXTEND_MS;
+    await self.registration.showNotification(
+      `Repos jusqu'à ${formatClock(endsAt)}`,
+      rest.ongoing.options,
+    );
+    await scheduleRest({ ...rest, endsAt });
     return;
   }
 

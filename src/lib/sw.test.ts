@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Le service worker vit dans public/ et n'est pas compilé avec l'app. On charge
@@ -55,6 +55,7 @@ interface Handlers {
   install?: (event: { waitUntil: (task: Promise<unknown>) => void }) => void;
   activate?: (event: { waitUntil: (task: Promise<unknown>) => void }) => void;
   fetch?: (event: { request: unknown; respondWith: (task: Promise<Response>) => void }) => void;
+  message?: (event: { data: unknown; waitUntil: (task: Promise<unknown>) => void }) => void;
   notificationclick?: (event: {
     action: string;
     notification: { close: () => void };
@@ -65,6 +66,7 @@ interface Handlers {
 interface FakeWindow {
   postMessage: ReturnType<typeof vi.fn>;
   focus: ReturnType<typeof vi.fn>;
+  visibilityState?: DocumentVisibilityState;
 }
 
 function load(fetchImpl: typeof fetch, windows: FakeWindow[] = []) {
@@ -78,6 +80,7 @@ function load(fetchImpl: typeof fetch, windows: FakeWindow[] = []) {
       handlers[type] = handler;
     },
     skipWaiting,
+    registration: { showNotification: vi.fn(async () => undefined) },
     clients: {
       claim,
       matchAll: vi.fn(async () => windows),
@@ -88,7 +91,14 @@ function load(fetchImpl: typeof fetch, windows: FakeWindow[] = []) {
 
   new Function("self", "caches", "fetch", SOURCE)(self, caches.api, fetchImpl);
 
-  return { handlers, skipWaiting, claim, caches, clients: self.clients };
+  return {
+    handlers,
+    skipWaiting,
+    claim,
+    caches,
+    clients: self.clients,
+    showNotification: self.registration.showNotification,
+  };
 }
 
 function request(url: string, options: { method?: string; mode?: string } = {}) {
@@ -205,7 +215,21 @@ describe("requêtes laissées de côté", () => {
 });
 
 describe("notifications du repos", () => {
-  async function click(handlers: Handlers, action: string) {
+  const ongoing = { title: "Repos jusqu'à 14:32", options: { body: "Squat", tag: "rest" } };
+  const finished = { title: "À toi ! Repos terminé", options: { body: "Squat", tag: "rest" } };
+
+  function fakeWindow(visibilityState: DocumentVisibilityState = "hidden"): FakeWindow {
+    return { postMessage: vi.fn(), focus: vi.fn(async () => undefined), visibilityState };
+  }
+
+  /** Lance un message sans attendre sa fin : le worker reste éveillé jusqu'au repos. */
+  function send(handlers: Handlers, data: unknown) {
+    const tasks: Promise<unknown>[] = [];
+    handlers.message?.({ data, waitUntil: (task) => tasks.push(task) });
+    return tasks;
+  }
+
+  function click(handlers: Handlers, action: string) {
     const close = vi.fn();
     const tasks: Promise<unknown>[] = [];
     handlers.notificationclick?.({
@@ -213,39 +237,112 @@ describe("notifications du repos", () => {
       notification: { close },
       waitUntil: (task) => tasks.push(task),
     });
+    return { close, tasks };
+  }
+
+  async function flush() {
+    await vi.advanceTimersByTimeAsync(0);
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("sonne la fin du repos alors que la page est en pause", async () => {
+    const { handlers, showNotification } = load(online as never, [fakeWindow("hidden")]);
+
+    const tasks = send(handlers, {
+      type: "rest-schedule",
+      endsAt: Date.now() + 90_000,
+      ongoing,
+      finished,
+    });
+
+    expect(tasks).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(89_000);
+    expect(showNotification).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(showNotification).toHaveBeenCalledWith(finished.title, finished.options);
     await Promise.all(tasks);
-    return close;
-  }
+  });
 
-  function fakeWindow(): FakeWindow {
-    return { postMessage: vi.fn(), focus: vi.fn(async () => undefined) };
-  }
+  it("reste muet quand l'app est sous les yeux", async () => {
+    const { handlers, showNotification } = load(online as never, [fakeWindow("visible")]);
 
-  it("relaie +30 s à la page sans l'ouvrir", async () => {
+    send(handlers, { type: "rest-schedule", endsAt: Date.now() + 1_000, ongoing, finished });
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(showNotification).not.toHaveBeenCalled();
+  });
+
+  it("oublie un repos annulé", async () => {
+    const { handlers, showNotification } = load(online as never, [fakeWindow()]);
+
+    const tasks = send(handlers, {
+      type: "rest-schedule",
+      endsAt: Date.now() + 1_000,
+      ongoing,
+      finished,
+    });
+    send(handlers, { type: "rest-cancel" });
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(showNotification).not.toHaveBeenCalled();
+    // Le worker n'a plus de raison de rester éveillé.
+    await Promise.all(tasks);
+  });
+
+  it("ignore un message mal formé", () => {
+    const { handlers } = load(online as never);
+
+    expect(send(handlers, { type: "rest-schedule", endsAt: "bientôt" })).toHaveLength(0);
+  });
+
+  it("allonge le repos de 30 s sans réveiller la page", async () => {
     const page = fakeWindow();
-    const { handlers } = load(online as never, [page]);
+    const { handlers, showNotification } = load(online as never, [page]);
+    const endsAt = new Date("2026-12-03T14:32:00").getTime();
+    vi.setSystemTime(endsAt - 60_000);
+    send(handlers, { type: "rest-schedule", endsAt, ongoing, finished });
 
-    const close = await click(handlers, "extend");
+    const { close } = click(handlers, "extend");
+    await flush();
 
     expect(close).toHaveBeenCalled();
     expect(page.postMessage).toHaveBeenCalledWith({ type: "rest-action", action: "extend" });
+    expect(showNotification).toHaveBeenCalledWith("Repos jusqu'à 14:32", ongoing.options);
     expect(page.focus).not.toHaveBeenCalled();
+
+    // La fin prévue est repoussée : rien à 14:32:00, l'alerte à 14:32:30.
+    showNotification.mockClear();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(showNotification).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(showNotification).toHaveBeenCalledWith(finished.title, finished.options);
   });
 
-  it("relaie Passer à la page", async () => {
+  it("passe le repos : plus d'alerte de fin, et la page est prévenue", async () => {
     const page = fakeWindow();
-    const { handlers } = load(online as never, [page]);
+    const { handlers, showNotification } = load(online as never, [page]);
+    send(handlers, { type: "rest-schedule", endsAt: Date.now() + 10_000, ongoing, finished });
 
-    await click(handlers, "skip");
+    click(handlers, "skip");
+    await vi.advanceTimersByTimeAsync(20_000);
 
     expect(page.postMessage).toHaveBeenCalledWith({ type: "rest-action", action: "skip" });
+    expect(showNotification).not.toHaveBeenCalled();
   });
 
   it("ramène l'app au premier plan quand on touche la notification", async () => {
     const page = fakeWindow();
     const { handlers } = load(online as never, [page]);
 
-    await click(handlers, "");
+    await Promise.all(click(handlers, "").tasks);
 
     expect(page.focus).toHaveBeenCalled();
   });
@@ -253,7 +350,7 @@ describe("notifications du repos", () => {
   it("rouvre l'app si elle a été fermée", async () => {
     const { handlers, clients } = load(online as never, []);
 
-    await click(handlers, "");
+    await Promise.all(click(handlers, "").tasks);
 
     expect(clients.openWindow).toHaveBeenCalledWith("/");
   });
