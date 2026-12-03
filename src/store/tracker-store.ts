@@ -22,6 +22,13 @@ import {
 import { isRecord } from "@/lib/progress";
 import { adoptTemplate } from "@/lib/templates";
 import {
+  IDLE_STOPWATCH,
+  pause as pauseStopwatch,
+  restart as restartStopwatch,
+  resume as resumeStopwatch,
+  type StopwatchState,
+} from "@/lib/stopwatch";
+import {
   effectiveDays,
   isPlanCurrent,
   moveWorkout,
@@ -130,6 +137,8 @@ interface TrackerState extends TrackerSnapshot {
   selectedDay: SelectedDay | null;
   /** Décalages de la semaine en cours, sans toucher au programme. */
   weekPlan: WeekPlan | null;
+  /** Chrono libre, partagé par toute l'app. */
+  stopwatch: StopwatchState;
   /** Repos enchaîné après l'échauffement, avant la première série. 0 pour aucun. */
   warmupRestSeconds: number;
   /** Dernière version dont les nouveautés ont été vues. */
@@ -165,6 +174,11 @@ interface TrackerState extends TrackerSnapshot {
   skipWorkout: (programId: string, day: WeekdayId, workoutId: string) => void;
   /** Revient au programme habituel pour la semaine en cours. */
   resetWeek: () => void;
+  resumeStopwatch: () => void;
+  pauseStopwatch: () => void;
+  /** Remet à zéro et relance, d'un seul geste. */
+  restartStopwatch: () => void;
+  clearStopwatch: () => void;
   setWarmupRestSeconds: (seconds: number) => void;
   markReleaseSeen: (releaseId: string) => void;
   createWorkout: (programId: string, name: string) => Workout | null;
@@ -305,6 +319,7 @@ export const useTrackerStore = create<TrackerState>()(
       lastDeletion: null,
       selectedDay: null,
       weekPlan: null,
+      stopwatch: IDLE_STOPWATCH,
       warmupRestSeconds: DEFAULT_WARMUP_REST_SECONDS,
       lastSeenRelease: null,
 
@@ -701,6 +716,22 @@ export const useTrackerStore = create<TrackerState>()(
         }));
       },
 
+      resumeStopwatch: () => {
+        set((state) => ({ stopwatch: resumeStopwatch(state.stopwatch) }));
+      },
+
+      pauseStopwatch: () => {
+        set((state) => ({ stopwatch: pauseStopwatch(state.stopwatch) }));
+      },
+
+      restartStopwatch: () => {
+        set({ stopwatch: restartStopwatch() });
+      },
+
+      clearStopwatch: () => {
+        set({ stopwatch: IDLE_STOPWATCH });
+      },
+
       setWarmupRestSeconds: (seconds) => {
         set({ warmupRestSeconds: clampDuration(seconds, MAX_REST_SECONDS) });
       },
@@ -975,6 +1006,7 @@ export const useTrackerStore = create<TrackerState>()(
         activeProgramId,
         selectedDay,
         weekPlan,
+        stopwatch,
         warmupRestSeconds,
         lastSeenRelease,
       }) => ({
@@ -984,6 +1016,7 @@ export const useTrackerStore = create<TrackerState>()(
         activeProgramId,
         selectedDay,
         weekPlan,
+        stopwatch,
         warmupRestSeconds,
         lastSeenRelease,
       }),
@@ -994,6 +1027,7 @@ export const useTrackerStore = create<TrackerState>()(
         const preferences = persisted as {
           selectedDay?: SelectedDay;
           weekPlan?: WeekPlan;
+          stopwatch?: StopwatchState;
           warmupRestSeconds?: number;
           lastSeenRelease?: string;
         } | null;
@@ -1002,6 +1036,7 @@ export const useTrackerStore = create<TrackerState>()(
           ...migrateSnapshot(persisted, version),
           selectedDay: preferences?.selectedDay ?? null,
           weekPlan: preferences?.weekPlan ?? null,
+          stopwatch: preferences?.stopwatch ?? IDLE_STOPWATCH,
           warmupRestSeconds: clampDuration(
             preferences?.warmupRestSeconds ?? DEFAULT_WARMUP_REST_SECONDS,
             MAX_REST_SECONDS,
