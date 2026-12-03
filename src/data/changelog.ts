@@ -21,6 +21,18 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    id: "2026-12-03-alerte-fiable",
+    date: "2026-12-03",
+    notes: [
+      {
+        kind: "ameliore",
+        title: "L'alerte de fin de repos arrive vraiment",
+        description:
+          "Téléphone verrouillé, la notification « À toi ! Repos terminé » sonne et vibre à l'heure, même quand Android met l'app en pause. L'heure de fin s'affiche maintenant à la seconde.",
+      },
+    ],
+  },
+  {
     id: "2026-12-03-notifications-repos",
     date: "2026-12-03",
     notes: [

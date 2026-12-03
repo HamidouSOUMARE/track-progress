@@ -39,12 +39,15 @@ l'app le fait savoir.
   permet — le téléphone posé sur le banc ne se verrouille pas.
 - **Alerte de fin de repos** (Android) : proposée au premier repos, jamais au
   chargement. App en arrière-plan ou téléphone verrouillé, une notification silencieuse
-  affiche l'heure de fin — « Repos jusqu'à 14:32 » reste juste sans se mettre à jour —
-  avec « +30 s » et « Passer », puis une alerte qui vibre quand le repos est fini. App
-  ouverte, l'écran du minuteur suffit et les notifications s'effacent. Chrome mettant
-  en pause les minuteurs d'une page en arrière-plan, c'est le service worker qui attend
-  la fin du repos et gère les boutons ; Chrome ne le garde éveillé qu'environ cinq
-  minutes, au-delà l'alerte n'est pas garantie.
+  affiche l'heure de fin à la seconde — « Repos jusqu'à 14:32:10 » reste juste sans se
+  mettre à jour — avec « +30 s » et « Passer », puis une alerte qui vibre quand le repos
+  est fini. App ouverte, l'écran du minuteur suffit et les notifications s'effacent.
+  Écran verrouillé, Chrome fige la page et son service worker : c'est le serveur qui
+  attend la fin du repos (un workflow Vercel par repos) et réveille le téléphone par un
+  push Web en priorité haute. Il ne reçoit que l'adresse push anonyme du navigateur,
+  l'heure de fin et le texte de la notification ; rien n'est conservé une fois l'alerte
+  partie. Hors ligne, l'alerte ne peut pas être programmée : l'écran du minuteur reste
+  la référence.
 - **Échauffement à son rythme** avant la séance, depuis la carte d'avancement : pas de
   durée à choisir, un chrono compte depuis le début et « Fin de l'échauffement » enchaîne
   un repos post-échauffement, réglable sur le même écran, avant la première série. « Fin,
@@ -105,6 +108,20 @@ npm run dev
 ```
 
 L'app est disponible sur http://localhost:3000.
+
+### Alerte de fin de repos
+
+Trois variables d'environnement, dans `.env.local` en local et dans le projet Vercel
+pour les déploiements :
+
+| Variable | Rôle |
+| --- | --- |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Clé publique VAPID, utilisée par le navigateur pour s'abonner |
+| `VAPID_PRIVATE_KEY` | Clé privée VAPID, signe les push envoyés par le serveur |
+| `VAPID_SUBJECT` | Contact du serveur auprès des services de push (URL de l'app) |
+
+La paire de clés se génère avec `npx web-push generate-vapid-keys`. Sans elles, l'app
+fonctionne : seule l'alerte écran verrouillé est indisponible.
 
 ## Scripts
 
