@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { DurationPicker } from "@/components/DurationPicker";
+import { RestNotificationControl } from "@/components/RestNotificationControl";
 import { StopwatchIcon } from "@/components/Stopwatch";
+import type { RestNotificationSetting } from "@/lib/rest-notifications";
 import { MAX_REST_SECONDS, formatCountdown } from "@/lib/session";
 import { useWakeLock } from "@/lib/use-wake-lock";
 
@@ -42,6 +44,9 @@ interface RestTimerProps {
   onWarmupRestChange: (seconds: number) => void;
   /** Termine l'échauffement et gère le repos au chrono libre. */
   onWarmupChrono: () => void;
+  /** Alerte de fin de repos, proposée sur cet écran. */
+  notifications: RestNotificationSetting;
+  onNotificationsChange: (setting: "on" | "off") => void;
   onExtend: (seconds: number) => void;
   onDismiss: () => void;
 }
@@ -63,6 +68,8 @@ export function RestTimer({
   warmupRest,
   onWarmupRestChange,
   onWarmupChrono,
+  notifications,
+  onNotificationsChange,
   onExtend,
   onDismiss,
 }: RestTimerProps) {
@@ -133,6 +140,13 @@ export function RestTimer({
                 : "radial-gradient(55% 35% at 50% 45%, var(--color-surface-raised), transparent 70%)",
             }}
           />
+
+          {!warmup ? (
+            <RestNotificationControl
+              setting={notifications}
+              onChange={onNotificationsChange}
+            />
+          ) : null}
 
           <div className="relative flex flex-col items-center">
             <motion.svg

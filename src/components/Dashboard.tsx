@@ -28,6 +28,8 @@ import {
   warmupRestEncouragement,
 } from "@/lib/encouragement";
 import { restSeconds, targetSets } from "@/lib/session";
+import { notificationsGranted } from "@/lib/rest-notifications";
+import { useRestNotifications } from "@/lib/use-rest-notifications";
 import { useHydrated, useTrackerStore } from "@/store/tracker-store";
 import type { Exercise } from "@/lib/types";
 
@@ -51,6 +53,8 @@ export function Dashboard() {
   const setWarmupRestSeconds = useTrackerStore((state) => state.setWarmupRestSeconds);
   const markReleaseSeen = useTrackerStore((state) => state.markReleaseSeen);
   const restartStopwatch = useTrackerStore((state) => state.restartStopwatch);
+  const restNotifications = useTrackerStore((state) => state.restNotifications);
+  const setRestNotifications = useTrackerStore((state) => state.setRestNotifications);
   const hydrated = useHydrated();
 
   const [view, setView] = useState<View>("session");
@@ -140,6 +144,25 @@ export function Dashboard() {
       };
     });
   };
+
+  const extendRest = (seconds: number) =>
+    setRest((current) =>
+      current?.kind === "rest"
+        ? {
+            ...current,
+            endsAt: current.endsAt + seconds * 1000,
+            // Sans allonger la durée totale, l'anneau resterait plein.
+            seconds: current.seconds + seconds,
+          }
+        : current,
+    );
+
+  useRestNotifications({
+    rest,
+    enabled: restNotifications === "on" && notificationsGranted(),
+    onExtend: extendRest,
+    onSkip: endRest,
+  });
 
   /** Échauffement fini, repos géré librement : le chrono part de zéro, en grand. */
   const warmupToChrono = () => {
@@ -372,18 +395,9 @@ export function Dashboard() {
         warmupRest={warmupRestSeconds}
         onWarmupRestChange={setWarmupRestSeconds}
         onWarmupChrono={warmupToChrono}
-        onExtend={(seconds) =>
-          setRest((current) =>
-            current?.kind === "rest"
-              ? {
-                  ...current,
-                  endsAt: current.endsAt + seconds * 1000,
-                  // Sans allonger la durée totale, l'anneau resterait plein.
-                  seconds: current.seconds + seconds,
-                }
-              : current,
-          )
-        }
+        notifications={restNotifications}
+        onNotificationsChange={setRestNotifications}
+        onExtend={extendRest}
         onDismiss={endRest}
       />
 
