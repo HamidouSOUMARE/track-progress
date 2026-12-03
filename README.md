@@ -41,9 +41,10 @@ l'app le fait savoir.
   chargement. App en arrière-plan ou téléphone verrouillé, une notification silencieuse
   affiche l'heure de fin — « Repos jusqu'à 14:32 » reste juste sans se mettre à jour —
   avec « +30 s » et « Passer », puis une alerte qui vibre quand le repos est fini. App
-  ouverte, l'écran du minuteur suffit et les notifications s'effacent. Sans serveur,
-  elle dépend du navigateur qui garde la page en vie : fiable pour des repos de
-  quelques minutes, pas garantie au-delà.
+  ouverte, l'écran du minuteur suffit et les notifications s'effacent. Chrome mettant
+  en pause les minuteurs d'une page en arrière-plan, c'est le service worker qui attend
+  la fin du repos et gère les boutons ; Chrome ne le garde éveillé qu'environ cinq
+  minutes, au-delà l'alerte n'est pas garantie.
 - **Échauffement à son rythme** avant la séance, depuis la carte d'avancement : pas de
   durée à choisir, un chrono compte depuis le début et « Fin de l'échauffement » enchaîne
   un repos post-échauffement, réglable sur le même écran, avant la première série. « Fin,
