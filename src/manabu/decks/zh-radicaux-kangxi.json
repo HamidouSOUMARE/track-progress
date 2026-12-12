@@ -1,0 +1,1507 @@
+{
+  "formatVersion": 1,
+  "id": "zh-radicaux-kangxi",
+  "title": "Les 214 radicaux chinois",
+  "description": "Les 214 radicaux du dictionnaire Kangxi, briques de base des caractères chinois. Recto : le radical ; verso : son sens et son pinyin.",
+  "source": "Unicode 18.0.0 : CJKRadicals.txt et Unihan (kMandarin), © Unicode, Inc., licence Unicode. Sens français rédigés pour Manabu.",
+  "cards": [
+    {
+      "id": "r001",
+      "kind": "flashcard",
+      "front": "一",
+      "back": "un · yī",
+      "note": "Radical 1"
+    },
+    {
+      "id": "r002",
+      "kind": "flashcard",
+      "front": "丨",
+      "back": "trait vertical · gǔn",
+      "note": "Radical 2"
+    },
+    {
+      "id": "r003",
+      "kind": "flashcard",
+      "front": "丶",
+      "back": "point · zhǔ",
+      "note": "Radical 3"
+    },
+    {
+      "id": "r004",
+      "kind": "flashcard",
+      "front": "丿",
+      "back": "trait oblique · piě",
+      "note": "Radical 4"
+    },
+    {
+      "id": "r005",
+      "kind": "flashcard",
+      "front": "乙",
+      "back": "deuxième, tige · yǐ",
+      "note": "Radical 5 · variante : 乚"
+    },
+    {
+      "id": "r006",
+      "kind": "flashcard",
+      "front": "亅",
+      "back": "crochet · jué",
+      "note": "Radical 6"
+    },
+    {
+      "id": "r007",
+      "kind": "flashcard",
+      "front": "二",
+      "back": "deux · èr",
+      "note": "Radical 7"
+    },
+    {
+      "id": "r008",
+      "kind": "flashcard",
+      "front": "亠",
+      "back": "couvercle · tóu",
+      "note": "Radical 8"
+    },
+    {
+      "id": "r009",
+      "kind": "flashcard",
+      "front": "人",
+      "back": "homme, personne · rén",
+      "note": "Radical 9 · variante : 亻"
+    },
+    {
+      "id": "r010",
+      "kind": "flashcard",
+      "front": "儿",
+      "back": "jambes · ér",
+      "note": "Radical 10"
+    },
+    {
+      "id": "r011",
+      "kind": "flashcard",
+      "front": "入",
+      "back": "entrer · rù",
+      "note": "Radical 11"
+    },
+    {
+      "id": "r012",
+      "kind": "flashcard",
+      "front": "八",
+      "back": "huit · bā",
+      "note": "Radical 12 · variante : 丷"
+    },
+    {
+      "id": "r013",
+      "kind": "flashcard",
+      "front": "冂",
+      "back": "enceinte · jiōng",
+      "note": "Radical 13"
+    },
+    {
+      "id": "r014",
+      "kind": "flashcard",
+      "front": "冖",
+      "back": "couvercle, toit plat · mì",
+      "note": "Radical 14"
+    },
+    {
+      "id": "r015",
+      "kind": "flashcard",
+      "front": "冫",
+      "back": "glace · bīng",
+      "note": "Radical 15"
+    },
+    {
+      "id": "r016",
+      "kind": "flashcard",
+      "front": "几",
+      "back": "table basse · jǐ",
+      "note": "Radical 16"
+    },
+    {
+      "id": "r017",
+      "kind": "flashcard",
+      "front": "凵",
+      "back": "réceptacle · qiǎn",
+      "note": "Radical 17"
+    },
+    {
+      "id": "r018",
+      "kind": "flashcard",
+      "front": "刀",
+      "back": "couteau · dāo",
+      "note": "Radical 18 · variante : 刂"
+    },
+    {
+      "id": "r019",
+      "kind": "flashcard",
+      "front": "力",
+      "back": "force · lì",
+      "note": "Radical 19"
+    },
+    {
+      "id": "r020",
+      "kind": "flashcard",
+      "front": "勹",
+      "back": "envelopper · bāo",
+      "note": "Radical 20"
+    },
+    {
+      "id": "r021",
+      "kind": "flashcard",
+      "front": "匕",
+      "back": "cuillère · bǐ",
+      "note": "Radical 21"
+    },
+    {
+      "id": "r022",
+      "kind": "flashcard",
+      "front": "匚",
+      "back": "coffre · fāng",
+      "note": "Radical 22"
+    },
+    {
+      "id": "r023",
+      "kind": "flashcard",
+      "front": "匸",
+      "back": "cacher · xì",
+      "note": "Radical 23"
+    },
+    {
+      "id": "r024",
+      "kind": "flashcard",
+      "front": "十",
+      "back": "dix · shí",
+      "note": "Radical 24"
+    },
+    {
+      "id": "r025",
+      "kind": "flashcard",
+      "front": "卜",
+      "back": "divination · bǔ",
+      "note": "Radical 25"
+    },
+    {
+      "id": "r026",
+      "kind": "flashcard",
+      "front": "卩",
+      "back": "sceau · jié",
+      "note": "Radical 26 · variante : 㔾"
+    },
+    {
+      "id": "r027",
+      "kind": "flashcard",
+      "front": "厂",
+      "back": "falaise · chǎng",
+      "note": "Radical 27"
+    },
+    {
+      "id": "r028",
+      "kind": "flashcard",
+      "front": "厶",
+      "back": "privé, soi · sī",
+      "note": "Radical 28"
+    },
+    {
+      "id": "r029",
+      "kind": "flashcard",
+      "front": "又",
+      "back": "encore, main droite · yòu",
+      "note": "Radical 29"
+    },
+    {
+      "id": "r030",
+      "kind": "flashcard",
+      "front": "口",
+      "back": "bouche · kǒu",
+      "note": "Radical 30"
+    },
+    {
+      "id": "r031",
+      "kind": "flashcard",
+      "front": "囗",
+      "back": "enclos · wéi",
+      "note": "Radical 31"
+    },
+    {
+      "id": "r032",
+      "kind": "flashcard",
+      "front": "土",
+      "back": "terre · tǔ",
+      "note": "Radical 32"
+    },
+    {
+      "id": "r033",
+      "kind": "flashcard",
+      "front": "士",
+      "back": "lettré · shì",
+      "note": "Radical 33"
+    },
+    {
+      "id": "r034",
+      "kind": "flashcard",
+      "front": "夂",
+      "back": "suivre · zhǐ",
+      "note": "Radical 34"
+    },
+    {
+      "id": "r035",
+      "kind": "flashcard",
+      "front": "夊",
+      "back": "marcher lentement · suī",
+      "note": "Radical 35"
+    },
+    {
+      "id": "r036",
+      "kind": "flashcard",
+      "front": "夕",
+      "back": "soir · xī",
+      "note": "Radical 36"
+    },
+    {
+      "id": "r037",
+      "kind": "flashcard",
+      "front": "大",
+      "back": "grand · dà",
+      "note": "Radical 37"
+    },
+    {
+      "id": "r038",
+      "kind": "flashcard",
+      "front": "女",
+      "back": "femme · nǚ",
+      "note": "Radical 38"
+    },
+    {
+      "id": "r039",
+      "kind": "flashcard",
+      "front": "子",
+      "back": "enfant · zǐ",
+      "note": "Radical 39"
+    },
+    {
+      "id": "r040",
+      "kind": "flashcard",
+      "front": "宀",
+      "back": "toit · mián",
+      "note": "Radical 40"
+    },
+    {
+      "id": "r041",
+      "kind": "flashcard",
+      "front": "寸",
+      "back": "pouce (mesure) · cùn",
+      "note": "Radical 41"
+    },
+    {
+      "id": "r042",
+      "kind": "flashcard",
+      "front": "小",
+      "back": "petit · xiǎo",
+      "note": "Radical 42 · variante : ⺌"
+    },
+    {
+      "id": "r043",
+      "kind": "flashcard",
+      "front": "尢",
+      "back": "boiteux · wāng",
+      "note": "Radical 43 · variante : 尣"
+    },
+    {
+      "id": "r044",
+      "kind": "flashcard",
+      "front": "尸",
+      "back": "cadavre · shī",
+      "note": "Radical 44"
+    },
+    {
+      "id": "r045",
+      "kind": "flashcard",
+      "front": "屮",
+      "back": "pousse · chè",
+      "note": "Radical 45"
+    },
+    {
+      "id": "r046",
+      "kind": "flashcard",
+      "front": "山",
+      "back": "montagne · shān",
+      "note": "Radical 46"
+    },
+    {
+      "id": "r047",
+      "kind": "flashcard",
+      "front": "巛",
+      "back": "rivière · chuān",
+      "note": "Radical 47 · variante : 川"
+    },
+    {
+      "id": "r048",
+      "kind": "flashcard",
+      "front": "工",
+      "back": "travail · gōng",
+      "note": "Radical 48"
+    },
+    {
+      "id": "r049",
+      "kind": "flashcard",
+      "front": "己",
+      "back": "soi · jǐ",
+      "note": "Radical 49"
+    },
+    {
+      "id": "r050",
+      "kind": "flashcard",
+      "front": "巾",
+      "back": "étoffe · jīn",
+      "note": "Radical 50"
+    },
+    {
+      "id": "r051",
+      "kind": "flashcard",
+      "front": "干",
+      "back": "sec, bouclier · gān",
+      "note": "Radical 51"
+    },
+    {
+      "id": "r052",
+      "kind": "flashcard",
+      "front": "幺",
+      "back": "fin, petit · yāo",
+      "note": "Radical 52"
+    },
+    {
+      "id": "r053",
+      "kind": "flashcard",
+      "front": "广",
+      "back": "abri · guǎng",
+      "note": "Radical 53"
+    },
+    {
+      "id": "r054",
+      "kind": "flashcard",
+      "front": "廴",
+      "back": "avancer à grands pas · yǐn",
+      "note": "Radical 54"
+    },
+    {
+      "id": "r055",
+      "kind": "flashcard",
+      "front": "廾",
+      "back": "deux mains · gǒng",
+      "note": "Radical 55"
+    },
+    {
+      "id": "r056",
+      "kind": "flashcard",
+      "front": "弋",
+      "back": "flèche à corde · yì",
+      "note": "Radical 56"
+    },
+    {
+      "id": "r057",
+      "kind": "flashcard",
+      "front": "弓",
+      "back": "arc · gōng",
+      "note": "Radical 57"
+    },
+    {
+      "id": "r058",
+      "kind": "flashcard",
+      "front": "彐",
+      "back": "groin · jì",
+      "note": "Radical 58 · variante : ⺕"
+    },
+    {
+      "id": "r059",
+      "kind": "flashcard",
+      "front": "彡",
+      "back": "poils, ornements · shān",
+      "note": "Radical 59"
+    },
+    {
+      "id": "r060",
+      "kind": "flashcard",
+      "front": "彳",
+      "back": "pas · chì",
+      "note": "Radical 60"
+    },
+    {
+      "id": "r061",
+      "kind": "flashcard",
+      "front": "心",
+      "back": "cœur · xīn",
+      "note": "Radical 61 · variante : 忄"
+    },
+    {
+      "id": "r062",
+      "kind": "flashcard",
+      "front": "戈",
+      "back": "hallebarde · gē",
+      "note": "Radical 62"
+    },
+    {
+      "id": "r063",
+      "kind": "flashcard",
+      "front": "戶",
+      "back": "porte (battant) · hù",
+      "note": "Radical 63"
+    },
+    {
+      "id": "r064",
+      "kind": "flashcard",
+      "front": "手",
+      "back": "main · shǒu",
+      "note": "Radical 64 · variante : 扌"
+    },
+    {
+      "id": "r065",
+      "kind": "flashcard",
+      "front": "支",
+      "back": "branche · zhī",
+      "note": "Radical 65"
+    },
+    {
+      "id": "r066",
+      "kind": "flashcard",
+      "front": "攴",
+      "back": "frapper · pū",
+      "note": "Radical 66 · variante : 攵"
+    },
+    {
+      "id": "r067",
+      "kind": "flashcard",
+      "front": "文",
+      "back": "écriture · wén",
+      "note": "Radical 67"
+    },
+    {
+      "id": "r068",
+      "kind": "flashcard",
+      "front": "斗",
+      "back": "boisseau · dòu",
+      "note": "Radical 68"
+    },
+    {
+      "id": "r069",
+      "kind": "flashcard",
+      "front": "斤",
+      "back": "hache · jīn",
+      "note": "Radical 69"
+    },
+    {
+      "id": "r070",
+      "kind": "flashcard",
+      "front": "方",
+      "back": "carré, direction · fāng",
+      "note": "Radical 70"
+    },
+    {
+      "id": "r071",
+      "kind": "flashcard",
+      "front": "无",
+      "back": "ne pas avoir · wú",
+      "note": "Radical 71"
+    },
+    {
+      "id": "r072",
+      "kind": "flashcard",
+      "front": "日",
+      "back": "soleil, jour · rì",
+      "note": "Radical 72"
+    },
+    {
+      "id": "r073",
+      "kind": "flashcard",
+      "front": "曰",
+      "back": "dire · yuē",
+      "note": "Radical 73"
+    },
+    {
+      "id": "r074",
+      "kind": "flashcard",
+      "front": "月",
+      "back": "lune · yuè",
+      "note": "Radical 74"
+    },
+    {
+      "id": "r075",
+      "kind": "flashcard",
+      "front": "木",
+      "back": "arbre, bois · mù",
+      "note": "Radical 75"
+    },
+    {
+      "id": "r076",
+      "kind": "flashcard",
+      "front": "欠",
+      "back": "manquer, bâiller · qiàn",
+      "note": "Radical 76"
+    },
+    {
+      "id": "r077",
+      "kind": "flashcard",
+      "front": "止",
+      "back": "s'arrêter · zhǐ",
+      "note": "Radical 77"
+    },
+    {
+      "id": "r078",
+      "kind": "flashcard",
+      "front": "歹",
+      "back": "mort · dǎi",
+      "note": "Radical 78"
+    },
+    {
+      "id": "r079",
+      "kind": "flashcard",
+      "front": "殳",
+      "back": "arme, frapper · shū",
+      "note": "Radical 79"
+    },
+    {
+      "id": "r080",
+      "kind": "flashcard",
+      "front": "毋",
+      "back": "ne pas · wú",
+      "note": "Radical 80"
+    },
+    {
+      "id": "r081",
+      "kind": "flashcard",
+      "front": "比",
+      "back": "comparer · bǐ",
+      "note": "Radical 81"
+    },
+    {
+      "id": "r082",
+      "kind": "flashcard",
+      "front": "毛",
+      "back": "poil, fourrure · máo",
+      "note": "Radical 82"
+    },
+    {
+      "id": "r083",
+      "kind": "flashcard",
+      "front": "氏",
+      "back": "clan · shì",
+      "note": "Radical 83"
+    },
+    {
+      "id": "r084",
+      "kind": "flashcard",
+      "front": "气",
+      "back": "vapeur, souffle · qì",
+      "note": "Radical 84"
+    },
+    {
+      "id": "r085",
+      "kind": "flashcard",
+      "front": "水",
+      "back": "eau · shuǐ",
+      "note": "Radical 85 · variante : 氵"
+    },
+    {
+      "id": "r086",
+      "kind": "flashcard",
+      "front": "火",
+      "back": "feu · huǒ",
+      "note": "Radical 86 · variante : 灬"
+    },
+    {
+      "id": "r087",
+      "kind": "flashcard",
+      "front": "爪",
+      "back": "griffe · zhǎo",
+      "note": "Radical 87 · variante : 爫"
+    },
+    {
+      "id": "r088",
+      "kind": "flashcard",
+      "front": "父",
+      "back": "père · fù",
+      "note": "Radical 88"
+    },
+    {
+      "id": "r089",
+      "kind": "flashcard",
+      "front": "爻",
+      "back": "croisement · yáo",
+      "note": "Radical 89"
+    },
+    {
+      "id": "r090",
+      "kind": "flashcard",
+      "front": "爿",
+      "back": "planche fendue · pán",
+      "note": "Radical 90 · forme simplifiée : 丬"
+    },
+    {
+      "id": "r091",
+      "kind": "flashcard",
+      "front": "片",
+      "back": "tranche, planche · piàn",
+      "note": "Radical 91"
+    },
+    {
+      "id": "r092",
+      "kind": "flashcard",
+      "front": "牙",
+      "back": "croc · yá",
+      "note": "Radical 92"
+    },
+    {
+      "id": "r093",
+      "kind": "flashcard",
+      "front": "牛",
+      "back": "bœuf · niú",
+      "note": "Radical 93 · variante : 牜"
+    },
+    {
+      "id": "r094",
+      "kind": "flashcard",
+      "front": "犬",
+      "back": "chien · quǎn",
+      "note": "Radical 94 · variante : 犭"
+    },
+    {
+      "id": "r095",
+      "kind": "flashcard",
+      "front": "玄",
+      "back": "sombre, profond · xuán",
+      "note": "Radical 95"
+    },
+    {
+      "id": "r096",
+      "kind": "flashcard",
+      "front": "玉",
+      "back": "jade · yù",
+      "note": "Radical 96 · variante : 王"
+    },
+    {
+      "id": "r097",
+      "kind": "flashcard",
+      "front": "瓜",
+      "back": "melon · guā",
+      "note": "Radical 97"
+    },
+    {
+      "id": "r098",
+      "kind": "flashcard",
+      "front": "瓦",
+      "back": "tuile · wǎ",
+      "note": "Radical 98"
+    },
+    {
+      "id": "r099",
+      "kind": "flashcard",
+      "front": "甘",
+      "back": "doux, sucré · gān",
+      "note": "Radical 99"
+    },
+    {
+      "id": "r100",
+      "kind": "flashcard",
+      "front": "生",
+      "back": "naître, vie · shēng",
+      "note": "Radical 100"
+    },
+    {
+      "id": "r101",
+      "kind": "flashcard",
+      "front": "用",
+      "back": "utiliser · yòng",
+      "note": "Radical 101"
+    },
+    {
+      "id": "r102",
+      "kind": "flashcard",
+      "front": "田",
+      "back": "champ · tián",
+      "note": "Radical 102"
+    },
+    {
+      "id": "r103",
+      "kind": "flashcard",
+      "front": "疋",
+      "back": "rouleau d'étoffe · pǐ",
+      "note": "Radical 103"
+    },
+    {
+      "id": "r104",
+      "kind": "flashcard",
+      "front": "疒",
+      "back": "maladie · nè",
+      "note": "Radical 104"
+    },
+    {
+      "id": "r105",
+      "kind": "flashcard",
+      "front": "癶",
+      "back": "pieds écartés · bō",
+      "note": "Radical 105"
+    },
+    {
+      "id": "r106",
+      "kind": "flashcard",
+      "front": "白",
+      "back": "blanc · bái",
+      "note": "Radical 106"
+    },
+    {
+      "id": "r107",
+      "kind": "flashcard",
+      "front": "皮",
+      "back": "peau · pí",
+      "note": "Radical 107"
+    },
+    {
+      "id": "r108",
+      "kind": "flashcard",
+      "front": "皿",
+      "back": "récipient · mǐn",
+      "note": "Radical 108"
+    },
+    {
+      "id": "r109",
+      "kind": "flashcard",
+      "front": "目",
+      "back": "œil · mù",
+      "note": "Radical 109"
+    },
+    {
+      "id": "r110",
+      "kind": "flashcard",
+      "front": "矛",
+      "back": "lance · máo",
+      "note": "Radical 110"
+    },
+    {
+      "id": "r111",
+      "kind": "flashcard",
+      "front": "矢",
+      "back": "flèche · shǐ",
+      "note": "Radical 111"
+    },
+    {
+      "id": "r112",
+      "kind": "flashcard",
+      "front": "石",
+      "back": "pierre · shí",
+      "note": "Radical 112"
+    },
+    {
+      "id": "r113",
+      "kind": "flashcard",
+      "front": "示",
+      "back": "autel, esprit · shì",
+      "note": "Radical 113 · variante : 礻"
+    },
+    {
+      "id": "r114",
+      "kind": "flashcard",
+      "front": "禸",
+      "back": "empreinte · róu",
+      "note": "Radical 114"
+    },
+    {
+      "id": "r115",
+      "kind": "flashcard",
+      "front": "禾",
+      "back": "céréale · hé",
+      "note": "Radical 115"
+    },
+    {
+      "id": "r116",
+      "kind": "flashcard",
+      "front": "穴",
+      "back": "grotte · xué",
+      "note": "Radical 116"
+    },
+    {
+      "id": "r117",
+      "kind": "flashcard",
+      "front": "立",
+      "back": "debout · lì",
+      "note": "Radical 117"
+    },
+    {
+      "id": "r118",
+      "kind": "flashcard",
+      "front": "竹",
+      "back": "bambou · zhú",
+      "note": "Radical 118 · variante : ⺮"
+    },
+    {
+      "id": "r119",
+      "kind": "flashcard",
+      "front": "米",
+      "back": "riz · mǐ",
+      "note": "Radical 119"
+    },
+    {
+      "id": "r120",
+      "kind": "flashcard",
+      "front": "糸",
+      "back": "soie · mì",
+      "note": "Radical 120 · variante : 糹 · forme simplifiée : 纟"
+    },
+    {
+      "id": "r121",
+      "kind": "flashcard",
+      "front": "缶",
+      "back": "jarre · fǒu",
+      "note": "Radical 121"
+    },
+    {
+      "id": "r122",
+      "kind": "flashcard",
+      "front": "网",
+      "back": "filet · wǎng",
+      "note": "Radical 122 · variante : 罒"
+    },
+    {
+      "id": "r123",
+      "kind": "flashcard",
+      "front": "羊",
+      "back": "mouton · yáng",
+      "note": "Radical 123"
+    },
+    {
+      "id": "r124",
+      "kind": "flashcard",
+      "front": "羽",
+      "back": "plume · yǔ",
+      "note": "Radical 124"
+    },
+    {
+      "id": "r125",
+      "kind": "flashcard",
+      "front": "老",
+      "back": "vieux · lǎo",
+      "note": "Radical 125 · variante : 耂"
+    },
+    {
+      "id": "r126",
+      "kind": "flashcard",
+      "front": "而",
+      "back": "et, barbe · ér",
+      "note": "Radical 126"
+    },
+    {
+      "id": "r127",
+      "kind": "flashcard",
+      "front": "耒",
+      "back": "charrue · lěi",
+      "note": "Radical 127"
+    },
+    {
+      "id": "r128",
+      "kind": "flashcard",
+      "front": "耳",
+      "back": "oreille · ěr",
+      "note": "Radical 128"
+    },
+    {
+      "id": "r129",
+      "kind": "flashcard",
+      "front": "聿",
+      "back": "pinceau · yù",
+      "note": "Radical 129"
+    },
+    {
+      "id": "r130",
+      "kind": "flashcard",
+      "front": "肉",
+      "back": "viande · ròu",
+      "note": "Radical 130 · variante : ⺼"
+    },
+    {
+      "id": "r131",
+      "kind": "flashcard",
+      "front": "臣",
+      "back": "ministre · chén",
+      "note": "Radical 131"
+    },
+    {
+      "id": "r132",
+      "kind": "flashcard",
+      "front": "自",
+      "back": "soi-même · zì",
+      "note": "Radical 132"
+    },
+    {
+      "id": "r133",
+      "kind": "flashcard",
+      "front": "至",
+      "back": "arriver · zhì",
+      "note": "Radical 133"
+    },
+    {
+      "id": "r134",
+      "kind": "flashcard",
+      "front": "臼",
+      "back": "mortier · jiù",
+      "note": "Radical 134"
+    },
+    {
+      "id": "r135",
+      "kind": "flashcard",
+      "front": "舌",
+      "back": "langue · shé",
+      "note": "Radical 135"
+    },
+    {
+      "id": "r136",
+      "kind": "flashcard",
+      "front": "舛",
+      "back": "opposition · chuǎn",
+      "note": "Radical 136"
+    },
+    {
+      "id": "r137",
+      "kind": "flashcard",
+      "front": "舟",
+      "back": "bateau · zhōu",
+      "note": "Radical 137"
+    },
+    {
+      "id": "r138",
+      "kind": "flashcard",
+      "front": "艮",
+      "back": "arrêt, obstiné · gěn",
+      "note": "Radical 138"
+    },
+    {
+      "id": "r139",
+      "kind": "flashcard",
+      "front": "色",
+      "back": "couleur · sè",
+      "note": "Radical 139"
+    },
+    {
+      "id": "r140",
+      "kind": "flashcard",
+      "front": "艸",
+      "back": "herbe · cǎo",
+      "note": "Radical 140 · variante : 艹"
+    },
+    {
+      "id": "r141",
+      "kind": "flashcard",
+      "front": "虍",
+      "back": "tigre · hū",
+      "note": "Radical 141"
+    },
+    {
+      "id": "r142",
+      "kind": "flashcard",
+      "front": "虫",
+      "back": "insecte · chóng",
+      "note": "Radical 142"
+    },
+    {
+      "id": "r143",
+      "kind": "flashcard",
+      "front": "血",
+      "back": "sang · xuè",
+      "note": "Radical 143"
+    },
+    {
+      "id": "r144",
+      "kind": "flashcard",
+      "front": "行",
+      "back": "marcher, aller · xíng",
+      "note": "Radical 144"
+    },
+    {
+      "id": "r145",
+      "kind": "flashcard",
+      "front": "衣",
+      "back": "vêtement · yī",
+      "note": "Radical 145 · variante : 衤"
+    },
+    {
+      "id": "r146",
+      "kind": "flashcard",
+      "front": "襾",
+      "back": "couvrir · yà",
+      "note": "Radical 146 · variante : 覀"
+    },
+    {
+      "id": "r147",
+      "kind": "flashcard",
+      "front": "見",
+      "back": "voir · jiàn",
+      "note": "Radical 147 · forme simplifiée : 见"
+    },
+    {
+      "id": "r148",
+      "kind": "flashcard",
+      "front": "角",
+      "back": "corne · jiǎo",
+      "note": "Radical 148"
+    },
+    {
+      "id": "r149",
+      "kind": "flashcard",
+      "front": "言",
+      "back": "parole · yán",
+      "note": "Radical 149 · forme simplifiée : 讠"
+    },
+    {
+      "id": "r150",
+      "kind": "flashcard",
+      "front": "谷",
+      "back": "vallée · gǔ",
+      "note": "Radical 150"
+    },
+    {
+      "id": "r151",
+      "kind": "flashcard",
+      "front": "豆",
+      "back": "haricot · dòu",
+      "note": "Radical 151"
+    },
+    {
+      "id": "r152",
+      "kind": "flashcard",
+      "front": "豕",
+      "back": "cochon · shǐ",
+      "note": "Radical 152"
+    },
+    {
+      "id": "r153",
+      "kind": "flashcard",
+      "front": "豸",
+      "back": "bête à griffes · zhì",
+      "note": "Radical 153"
+    },
+    {
+      "id": "r154",
+      "kind": "flashcard",
+      "front": "貝",
+      "back": "coquillage, monnaie · bèi",
+      "note": "Radical 154 · forme simplifiée : 贝"
+    },
+    {
+      "id": "r155",
+      "kind": "flashcard",
+      "front": "赤",
+      "back": "rouge · chì",
+      "note": "Radical 155"
+    },
+    {
+      "id": "r156",
+      "kind": "flashcard",
+      "front": "走",
+      "back": "courir, marcher · zǒu",
+      "note": "Radical 156"
+    },
+    {
+      "id": "r157",
+      "kind": "flashcard",
+      "front": "足",
+      "back": "pied · zú",
+      "note": "Radical 157 · variante : ⻊"
+    },
+    {
+      "id": "r158",
+      "kind": "flashcard",
+      "front": "身",
+      "back": "corps · shēn",
+      "note": "Radical 158"
+    },
+    {
+      "id": "r159",
+      "kind": "flashcard",
+      "front": "車",
+      "back": "char, véhicule · chē",
+      "note": "Radical 159 · forme simplifiée : 车"
+    },
+    {
+      "id": "r160",
+      "kind": "flashcard",
+      "front": "辛",
+      "back": "amer · xīn",
+      "note": "Radical 160"
+    },
+    {
+      "id": "r161",
+      "kind": "flashcard",
+      "front": "辰",
+      "back": "matin · chén",
+      "note": "Radical 161"
+    },
+    {
+      "id": "r162",
+      "kind": "flashcard",
+      "front": "辵",
+      "back": "marcher · chuò",
+      "note": "Radical 162 · variante : 辶"
+    },
+    {
+      "id": "r163",
+      "kind": "flashcard",
+      "front": "邑",
+      "back": "ville · yì",
+      "note": "Radical 163 · variante : 阝 (à droite)"
+    },
+    {
+      "id": "r164",
+      "kind": "flashcard",
+      "front": "酉",
+      "back": "vin, alcool · yǒu",
+      "note": "Radical 164"
+    },
+    {
+      "id": "r165",
+      "kind": "flashcard",
+      "front": "釆",
+      "back": "distinguer · biàn",
+      "note": "Radical 165"
+    },
+    {
+      "id": "r166",
+      "kind": "flashcard",
+      "front": "里",
+      "back": "village · lǐ",
+      "note": "Radical 166"
+    },
+    {
+      "id": "r167",
+      "kind": "flashcard",
+      "front": "金",
+      "back": "métal, or · jīn",
+      "note": "Radical 167 · forme simplifiée : 钅"
+    },
+    {
+      "id": "r168",
+      "kind": "flashcard",
+      "front": "長",
+      "back": "long · cháng",
+      "note": "Radical 168 · forme simplifiée : 长"
+    },
+    {
+      "id": "r169",
+      "kind": "flashcard",
+      "front": "門",
+      "back": "porte · mén",
+      "note": "Radical 169 · forme simplifiée : 门"
+    },
+    {
+      "id": "r170",
+      "kind": "flashcard",
+      "front": "阜",
+      "back": "colline · fù",
+      "note": "Radical 170 · variante : 阝 (à gauche)"
+    },
+    {
+      "id": "r171",
+      "kind": "flashcard",
+      "front": "隶",
+      "back": "atteindre · lì",
+      "note": "Radical 171"
+    },
+    {
+      "id": "r172",
+      "kind": "flashcard",
+      "front": "隹",
+      "back": "oiseau à queue courte · zhuī",
+      "note": "Radical 172"
+    },
+    {
+      "id": "r173",
+      "kind": "flashcard",
+      "front": "雨",
+      "back": "pluie · yǔ",
+      "note": "Radical 173"
+    },
+    {
+      "id": "r174",
+      "kind": "flashcard",
+      "front": "靑",
+      "back": "bleu-vert · qīng",
+      "note": "Radical 174"
+    },
+    {
+      "id": "r175",
+      "kind": "flashcard",
+      "front": "非",
+      "back": "ne pas, tort · fēi",
+      "note": "Radical 175"
+    },
+    {
+      "id": "r176",
+      "kind": "flashcard",
+      "front": "面",
+      "back": "visage · miàn",
+      "note": "Radical 176"
+    },
+    {
+      "id": "r177",
+      "kind": "flashcard",
+      "front": "革",
+      "back": "cuir · gé",
+      "note": "Radical 177"
+    },
+    {
+      "id": "r178",
+      "kind": "flashcard",
+      "front": "韋",
+      "back": "cuir tanné · wéi",
+      "note": "Radical 178 · forme simplifiée : 韦"
+    },
+    {
+      "id": "r179",
+      "kind": "flashcard",
+      "front": "韭",
+      "back": "poireau · jiǔ",
+      "note": "Radical 179"
+    },
+    {
+      "id": "r180",
+      "kind": "flashcard",
+      "front": "音",
+      "back": "son · yīn",
+      "note": "Radical 180"
+    },
+    {
+      "id": "r181",
+      "kind": "flashcard",
+      "front": "頁",
+      "back": "tête, page · yè",
+      "note": "Radical 181 · forme simplifiée : 页"
+    },
+    {
+      "id": "r182",
+      "kind": "flashcard",
+      "front": "風",
+      "back": "vent · fēng",
+      "note": "Radical 182 · forme simplifiée : 风"
+    },
+    {
+      "id": "r183",
+      "kind": "flashcard",
+      "front": "飛",
+      "back": "voler · fēi",
+      "note": "Radical 183 · forme simplifiée : 飞"
+    },
+    {
+      "id": "r184",
+      "kind": "flashcard",
+      "front": "食",
+      "back": "manger · shí",
+      "note": "Radical 184 · variante : 飠 · forme simplifiée : 饣"
+    },
+    {
+      "id": "r185",
+      "kind": "flashcard",
+      "front": "首",
+      "back": "tête, chef · shǒu",
+      "note": "Radical 185"
+    },
+    {
+      "id": "r186",
+      "kind": "flashcard",
+      "front": "香",
+      "back": "parfum · xiāng",
+      "note": "Radical 186"
+    },
+    {
+      "id": "r187",
+      "kind": "flashcard",
+      "front": "馬",
+      "back": "cheval · mǎ",
+      "note": "Radical 187 · forme simplifiée : 马"
+    },
+    {
+      "id": "r188",
+      "kind": "flashcard",
+      "front": "骨",
+      "back": "os · gǔ",
+      "note": "Radical 188"
+    },
+    {
+      "id": "r189",
+      "kind": "flashcard",
+      "front": "高",
+      "back": "haut · gāo",
+      "note": "Radical 189"
+    },
+    {
+      "id": "r190",
+      "kind": "flashcard",
+      "front": "髟",
+      "back": "cheveux longs · biāo",
+      "note": "Radical 190"
+    },
+    {
+      "id": "r191",
+      "kind": "flashcard",
+      "front": "鬥",
+      "back": "combat · dòu",
+      "note": "Radical 191"
+    },
+    {
+      "id": "r192",
+      "kind": "flashcard",
+      "front": "鬯",
+      "back": "vin sacrificiel · chàng",
+      "note": "Radical 192"
+    },
+    {
+      "id": "r193",
+      "kind": "flashcard",
+      "front": "鬲",
+      "back": "chaudron · gé",
+      "note": "Radical 193"
+    },
+    {
+      "id": "r194",
+      "kind": "flashcard",
+      "front": "鬼",
+      "back": "fantôme · guǐ",
+      "note": "Radical 194"
+    },
+    {
+      "id": "r195",
+      "kind": "flashcard",
+      "front": "魚",
+      "back": "poisson · yú",
+      "note": "Radical 195 · forme simplifiée : 鱼"
+    },
+    {
+      "id": "r196",
+      "kind": "flashcard",
+      "front": "鳥",
+      "back": "oiseau · niǎo",
+      "note": "Radical 196 · forme simplifiée : 鸟"
+    },
+    {
+      "id": "r197",
+      "kind": "flashcard",
+      "front": "鹵",
+      "back": "sel · lǔ",
+      "note": "Radical 197 · forme simplifiée : 卤"
+    },
+    {
+      "id": "r198",
+      "kind": "flashcard",
+      "front": "鹿",
+      "back": "cerf · lù",
+      "note": "Radical 198"
+    },
+    {
+      "id": "r199",
+      "kind": "flashcard",
+      "front": "麥",
+      "back": "blé · mài",
+      "note": "Radical 199 · forme simplifiée : 麦"
+    },
+    {
+      "id": "r200",
+      "kind": "flashcard",
+      "front": "麻",
+      "back": "chanvre · má",
+      "note": "Radical 200"
+    },
+    {
+      "id": "r201",
+      "kind": "flashcard",
+      "front": "黃",
+      "back": "jaune · huáng",
+      "note": "Radical 201 · forme simplifiée : 黄"
+    },
+    {
+      "id": "r202",
+      "kind": "flashcard",
+      "front": "黍",
+      "back": "millet · shǔ",
+      "note": "Radical 202"
+    },
+    {
+      "id": "r203",
+      "kind": "flashcard",
+      "front": "黑",
+      "back": "noir · hēi",
+      "note": "Radical 203"
+    },
+    {
+      "id": "r204",
+      "kind": "flashcard",
+      "front": "黹",
+      "back": "broderie · zhǐ",
+      "note": "Radical 204"
+    },
+    {
+      "id": "r205",
+      "kind": "flashcard",
+      "front": "黽",
+      "back": "grenouille · miǎn",
+      "note": "Radical 205 · forme simplifiée : 黾"
+    },
+    {
+      "id": "r206",
+      "kind": "flashcard",
+      "front": "鼎",
+      "back": "trépied · dǐng",
+      "note": "Radical 206"
+    },
+    {
+      "id": "r207",
+      "kind": "flashcard",
+      "front": "鼓",
+      "back": "tambour · gǔ",
+      "note": "Radical 207"
+    },
+    {
+      "id": "r208",
+      "kind": "flashcard",
+      "front": "鼠",
+      "back": "rat · shǔ",
+      "note": "Radical 208"
+    },
+    {
+      "id": "r209",
+      "kind": "flashcard",
+      "front": "鼻",
+      "back": "nez · bí",
+      "note": "Radical 209"
+    },
+    {
+      "id": "r210",
+      "kind": "flashcard",
+      "front": "齊",
+      "back": "égal · qí",
+      "note": "Radical 210 · forme simplifiée : 齐"
+    },
+    {
+      "id": "r211",
+      "kind": "flashcard",
+      "front": "齒",
+      "back": "dents · chǐ",
+      "note": "Radical 211 · forme simplifiée : 齿"
+    },
+    {
+      "id": "r212",
+      "kind": "flashcard",
+      "front": "龍",
+      "back": "dragon · lóng",
+      "note": "Radical 212 · forme simplifiée : 龙"
+    },
+    {
+      "id": "r213",
+      "kind": "flashcard",
+      "front": "龜",
+      "back": "tortue · guī",
+      "note": "Radical 213 · forme simplifiée : 龟"
+    },
+    {
+      "id": "r214",
+      "kind": "flashcard",
+      "front": "龠",
+      "back": "flûte · yuè",
+      "note": "Radical 214"
+    }
+  ]
+}
