@@ -12,6 +12,9 @@ import { Dashboard } from "@/components/Dashboard";
 import { RELEASES } from "@/data/changelog";
 import { buildDefaultExercises } from "@/data/exercise-catalog";
 import { WEEKDAYS, emptyWeek, todayStamp, todayWeekday } from "@/data/weekdays";
+import { DEFAULT_DECK_ID } from "@/manabu/decks";
+import { emptySnapshot } from "@/manabu/engine";
+import { useManabuStore } from "@/manabu/store/manabu-store";
 import { useTrackerStore } from "@/store/tracker-store";
 
 beforeEach(() => {
@@ -1105,5 +1108,86 @@ describe("parcours de suivi", () => {
 
     fireEvent.click(within(chrono).getByRole("button", { name: /arrêter le chrono/i }));
     expect(useTrackerStore.getState().stopwatch).toEqual({ startedAt: null, elapsedMs: 0 });
+  });
+});
+
+describe("cartes Manabu pendant le repos", () => {
+  /** Pose le squat sur la séance du jour. */
+  function planSquatToday() {
+    const state = useTrackerStore.getState();
+    const program = state.createProgram("PPL");
+    const workout = state.createWorkout(program.id, "Séance du test")!;
+    const today = todayWeekday();
+
+    state.assignWorkout(program.id, today, workout.id);
+    state.toggleExerciseInWorkout(program.id, workout.id, "squat");
+    state.selectDay(today);
+  }
+
+  beforeEach(() => {
+    useManabuStore.setState(emptySnapshot(DEFAULT_DECK_ID));
+    planSquatToday();
+    useTrackerStore.getState().startTracking("squat", 100);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Valide la première série du squat : le repos de 90 s démarre. */
+  function startSquatRest(): HTMLElement {
+    render(<Dashboard />);
+    fireEvent.click(screen.getByRole("button", { name: /^squat —/i }));
+    completeSets(screen.getByRole("dialog", { name: "Squat" }), 8, 1);
+    return screen.getByRole("timer");
+  }
+
+  it("affiche une carte sous un minuteur réduit, sans perdre la série qui arrive", () => {
+    const timer = startSquatRest();
+
+    expect(within(timer).getByText("一")).toBeTruthy();
+    expect(timer.textContent).toMatch(/série 2 sur 3 · squat/i);
+    expect(timer.textContent).toMatch(/1:3[01]/);
+  });
+
+  it("revient au grand minuteur quand on masque les cartes", () => {
+    const timer = startSquatRest();
+
+    fireEvent.click(within(timer).getByRole("button", { name: /^masquer$/i }));
+
+    expect(within(screen.getByRole("timer")).queryByText("一")).toBeNull();
+  });
+
+  it("ne montre rien quand Manabu est désactivé", () => {
+    useManabuStore.getState().setEnabled(false);
+    const timer = startSquatRest();
+
+    expect(within(timer).queryByText("一")).toBeNull();
+  });
+
+  it("n'en propose pas pendant un repos de moins d'une minute", () => {
+    const squat = useTrackerStore.getState().exercises.find((exercise) => exercise.id === "squat");
+    useTrackerStore.setState({
+      exercises: useTrackerStore
+        .getState()
+        .exercises.map((exercise) => (exercise === squat ? { ...exercise, rest: 45 } : exercise)),
+    });
+    const timer = startSquatRest();
+
+    expect(within(timer).queryByText("一")).toBeNull();
+  });
+
+  it("laisse la place à la préparation de la série dans les 10 dernières secondes", () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    startSquatRest();
+
+    act(() => {
+      vi.advanceTimersByTime(81_000);
+    });
+
+    const timer = screen.getByRole("timer");
+    const preparation = within(timer).getByRole("region", { name: /préparation de la série/i });
+    expect(preparation.textContent).toMatch(/série 2 sur 3/i);
+    expect(within(timer).queryByText("一")).toBeNull();
   });
 });

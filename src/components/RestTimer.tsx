@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { DurationPicker } from "@/components/DurationPicker";
 import { RestNotificationControl } from "@/components/RestNotificationControl";
 import { StopwatchIcon } from "@/components/Stopwatch";
 import type { RestNotificationSetting } from "@/lib/rest-notifications";
+import type { RestPreparation } from "@/lib/rest-preparation";
 import { MAX_REST_SECONDS, formatCountdown } from "@/lib/session";
 import { useWakeLock } from "@/lib/use-wake-lock";
 
@@ -25,6 +26,8 @@ export interface RestPeriod extends TimerBase {
   seconds: number;
   /** Le repos qui suit l'échauffement, et non celui entre deux séries. */
   afterWarmup?: boolean;
+  /** La série qui arrive, relue dans les dernières secondes du repos. */
+  preparation?: RestPreparation;
 }
 
 /** Échauffement : sans durée, on s'arrête quand on se sent prêt. Rien n'est enregistré. */
@@ -49,6 +52,12 @@ interface RestTimerProps {
   onNotificationsChange: (setting: "on" | "off") => void;
   onExtend: (seconds: number) => void;
   onDismiss: () => void;
+  /**
+   * Contenu affiché sous un minuteur réduit pendant le repos (cartes Manabu,
+   * préparation de la série), selon les secondes restantes. Absent, l'écran
+   * garde son grand minuteur.
+   */
+  companion?: (remainingSeconds: number) => ReactNode;
 }
 
 const TICK_MS = 200;
@@ -72,6 +81,7 @@ export function RestTimer({
   onNotificationsChange,
   onExtend,
   onDismiss,
+  companion,
 }: RestTimerProps) {
   const reduceMotion = useReducedMotion();
   const [now, setNow] = useState(() => Date.now());
@@ -118,6 +128,8 @@ export function RestTimer({
 
   const ratio =
     rest?.kind === "rest" ? Math.max(0, Math.min(1, remaining / rest.seconds)) : 0;
+  // Repos terminé : on revient au grand « À toi », sans carte.
+  const compact = companion !== undefined && rest?.kind === "rest" && !over;
 
   return (
     <AnimatePresence>
@@ -129,7 +141,9 @@ export function RestTimer({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-70 flex flex-col items-center justify-center gap-8 bg-base px-6"
+          className={`fixed inset-0 z-70 flex flex-col items-center bg-base px-6 ${
+            compact ? "justify-start gap-5 overflow-y-auto py-8" : "justify-center gap-8"
+          }`}
         >
           <span
             aria-hidden="true"
@@ -151,7 +165,7 @@ export function RestTimer({
           <div className="relative flex flex-col items-center">
             <motion.svg
               viewBox="0 0 240 240"
-              className="size-64 sm:size-72"
+              className={compact ? "size-28" : "size-64 sm:size-72"}
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: "spring", stiffness: 260, damping: 26 }}
@@ -201,7 +215,7 @@ export function RestTimer({
                 initial={{ scale: over && !reduceMotion ? 0.6 : 1, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: "spring", stiffness: 320, damping: 18 }}
-                className={`tabular text-6xl leading-none font-black ${
+                className={`tabular leading-none font-black ${compact ? "text-3xl" : "text-6xl"} ${
                   over ? "text-accent" : "text-ink"
                 }`}
               >
@@ -209,7 +223,11 @@ export function RestTimer({
                   ? "À toi"
                   : formatCountdown(warmup ? Math.floor(elapsed) : remaining)}
               </motion.span>
-              <span className="max-w-44 text-center text-xs leading-relaxed font-medium tracking-[0.2em] text-ink-faint uppercase">
+              <span
+                className={`max-w-44 text-center text-xs leading-relaxed font-medium tracking-[0.2em] text-ink-faint uppercase ${
+                  compact ? "sr-only" : ""
+                }`}
+              >
                 {warmup
                   ? "Échauffement"
                   : over
@@ -222,10 +240,18 @@ export function RestTimer({
             </div>
           </div>
 
-          <div className="relative flex flex-col items-center gap-1.5 px-4 text-center">
-            <span className="text-xl font-bold text-balance text-ink">{rest.message}</span>
-            <span className="text-xs text-ink-faint">{rest.caption}</span>
-          </div>
+          {compact ? (
+            <div className="relative flex w-full max-w-sm flex-col gap-4">
+              {/* La série qui arrive reste lisible, même quand une carte occupe l'écran. */}
+              <span className="text-center text-xs text-ink-faint">{rest.caption}</span>
+              {companion(remaining)}
+            </div>
+          ) : (
+            <div className="relative flex flex-col items-center gap-1.5 px-4 text-center">
+              <span className="text-xl font-bold text-balance text-ink">{rest.message}</span>
+              <span className="text-xs text-ink-faint">{rest.caption}</span>
+            </div>
+          )}
 
           {warmup ? (
             <div className="relative flex w-full max-w-xs flex-col items-center gap-6">

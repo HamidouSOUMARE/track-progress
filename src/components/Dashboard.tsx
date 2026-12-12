@@ -21,6 +21,10 @@ import { UpdateSheet } from "@/components/UpdateSheet";
 import { WhatsNewSheet } from "@/components/WhatsNewSheet";
 import { RELEASES, unseenReleases } from "@/data/changelog";
 import { downloadSnapshot, readSnapshot } from "@/lib/backup";
+import { RestPreparationPanel } from "@/components/RestPreparationPanel";
+import { buildRestPreparation } from "@/lib/rest-preparation";
+import { RestCards } from "@/manabu/components/RestCards";
+import { cardsAllowed, restPhase } from "@/manabu/rest-rules";
 import { pickSnapshot, useManabuStore } from "@/manabu/store/manabu-store";
 import { formatDate } from "@/lib/format";
 import {
@@ -67,6 +71,9 @@ export function Dashboard() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [pendingImport, setPendingImport] = useState<ImportPreview | null>(null);
   const [rest, setRest] = useState<TimerPeriod | null>(null);
+  /** Repos pour lequel les cartes ont été masquées : elles reviennent au suivant. */
+  const [cardsHiddenFor, setCardsHiddenFor] = useState<number | null>(null);
+  const manabuEnabled = useManabuStore((state) => state.settings.enabled);
   const [importHelp, setImportHelp] = useState<{ error: string | null } | null>(null);
   const [readingNews, setReadingNews] = useState(false);
   const [chronoOpen, setChronoOpen] = useState(false);
@@ -102,6 +109,7 @@ export function Dashboard() {
     }
 
     const target = targetSets(exercise);
+    const nextSet = Math.min(setNumber + 1, target);
 
     setRest({
       key: Date.now(),
@@ -109,7 +117,8 @@ export function Dashboard() {
       endsAt: Date.now() + seconds * 1000,
       seconds,
       message: restEncouragement(setNumber, target),
-      caption: `Série ${Math.min(setNumber + 1, target)} sur ${target} · ${exercise.name}`,
+      caption: `Série ${nextSet} sur ${target} · ${exercise.name}`,
+      preparation: buildRestPreparation(exercise, nextSet, trackings[exercise.id], new Date()),
     });
   };
 
@@ -413,6 +422,21 @@ export function Dashboard() {
         onNotificationsChange={setRestNotifications}
         onExtend={extendRest}
         onDismiss={endRest}
+        companion={
+          rest?.kind === "rest" &&
+          cardsAllowed({
+            restSeconds: rest.seconds,
+            enabled: manabuEnabled,
+            hidden: cardsHiddenFor === rest.key,
+          })
+            ? (remaining) =>
+                restPhase(remaining) === "cards" ? (
+                  <RestCards onHide={() => setCardsHiddenFor(rest.key)} />
+                ) : (
+                  <RestPreparationPanel preparation={rest.preparation} />
+                )
+            : undefined
+        }
       />
 
       <Toast

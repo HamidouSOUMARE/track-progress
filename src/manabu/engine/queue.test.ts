@@ -93,6 +93,25 @@ describe("nextCard", () => {
   });
 });
 
+describe("nextCard après une réponse", () => {
+  it("fait passer la carte qu'on vient de répondre après les autres, nouvelles comprises", () => {
+    const deck = deckOf("a", "b");
+    const progress = progressOf(state("a", 1, { lastReviewedAt: "2026-12-12T10:00:00.000Z" }));
+
+    expect(nextCard(deck, progress, { today: TODAY, justAnswered: "a" })?.card.id).toBe("b");
+  });
+
+  it("la redonne quand c'est la seule carte disponible", () => {
+    const deck = deckOf("a");
+    const progress = progressOf(state("a", 1));
+
+    expect(nextCard(deck, progress, { today: TODAY, justAnswered: "a" })).toEqual({
+      card: deck.cards[0],
+      isNew: false,
+    });
+  });
+});
+
 describe("introducedOn", () => {
   it("compte les cartes découvertes ce jour-là", () => {
     const progress = progressOf(

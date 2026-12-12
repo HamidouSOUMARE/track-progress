@@ -16,6 +16,11 @@ export interface NextCard {
 export interface QueueOptions {
   today: Day;
   newPerDay?: number;
+  /**
+   * Carte qu'on vient de répondre : elle passe après toutes les autres, pour
+   * qu'une erreur ne la fasse pas revenir aussitôt. Seule disponible, elle revient.
+   */
+  justAnswered?: string;
 }
 
 /**
@@ -27,7 +32,7 @@ export interface QueueOptions {
 export function nextCard(
   deck: Deck,
   progress: DeckProgress,
-  { today, newPerDay = DEFAULT_NEW_PER_DAY }: QueueOptions,
+  { today, newPerDay = DEFAULT_NEW_PER_DAY, justAnswered }: QueueOptions,
 ): NextCard | null {
   const due = deck.cards
     .map((card, order) => ({ card, order, state: progress[card.id] }))
@@ -42,17 +47,21 @@ export function nextCard(
         a.order - b.order,
     );
 
-  const first = due[0];
+  const first = due.find((item) => item.card.id !== justAnswered);
   if (first) {
     return { card: first.card, isNew: false };
   }
 
-  if (introducedOn(progress, today) >= newPerDay) {
-    return null;
+  const fresh =
+    introducedOn(progress, today) < newPerDay
+      ? deck.cards.find((card) => progress[card.id] === undefined)
+      : undefined;
+  if (fresh) {
+    return { card: fresh, isNew: true };
   }
 
-  const fresh = deck.cards.find((card) => progress[card.id] === undefined);
-  return fresh ? { card: fresh, isNew: true } : null;
+  const repeat = due[0];
+  return repeat ? { card: repeat.card, isNew: false } : null;
 }
 
 /** Jamais vue avant l'autre, puis la plus ancienne révision d'abord. */
