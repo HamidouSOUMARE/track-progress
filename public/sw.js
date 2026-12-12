@@ -11,8 +11,14 @@
  * main sans attendre la fermeture des onglets.
  */
 
-const CACHE = "track-progress-v1";
+const CACHE = "track-progress-v2";
 const FALLBACK = "/";
+/**
+ * Fichiers sans empreinte dans leur nom mais dont le contenu change : le
+ * manifeste porte le nom de l'app, qui diffère entre la version de test et la
+ * production. Servis depuis le cache, ils resteraient figés pour toujours.
+ */
+const FRESH = new Set(["/manifest.webmanifest"]);
 const SHELL = [FALLBACK, "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/badge-96.png"];
 
 self.addEventListener("install", (event) => {
@@ -85,7 +91,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  event.respondWith(request.mode === "navigate" ? networkFirst(request) : cacheFirst(request));
+  const fresh = request.mode === "navigate" || FRESH.has(new URL(request.url).pathname);
+  event.respondWith(fresh ? networkFirst(request) : cacheFirst(request));
 });
 
 /*

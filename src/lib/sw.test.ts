@@ -152,12 +152,12 @@ describe("installation", () => {
 describe("activation", () => {
   it("supprime les caches des versions précédentes", async () => {
     const { handlers, claim, caches } = load(online as never);
-    await caches.api.open("track-progress-v0");
     await caches.api.open("track-progress-v1");
+    await caches.api.open("track-progress-v2");
 
     await run(handlers.activate);
 
-    expect(await caches.api.keys()).toEqual(["track-progress-v1"]);
+    expect(await caches.api.keys()).toEqual(["track-progress-v2"]);
     expect(claim).toHaveBeenCalled();
   });
 });
@@ -208,6 +208,32 @@ describe("fichiers statiques", () => {
     await respond(handlers, asset);
 
     expect(online).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("manifeste", () => {
+  it("relit le manifeste sur le réseau, pour qu'un changement de nom arrive", async () => {
+    const { handlers, caches } = load(online as never);
+    await run(handlers.install);
+
+    const response = await respond(handlers, request(`${ORIGIN}/manifest.webmanifest`));
+
+    expect(await response?.text()).toBe("depuis le réseau");
+    expect(await (await caches.api.match("/manifest.webmanifest"))?.text()).toBe(
+      "depuis le réseau",
+    );
+  });
+
+  it("garde le manifeste en cache pour le hors-ligne", async () => {
+    const offline = vi.fn(async () => {
+      throw new Error("hors ligne");
+    });
+    const { handlers } = load(offline as never);
+    await run(handlers.install).catch(() => undefined);
+
+    const response = await respond(handlers, request(`${ORIGIN}/manifest.webmanifest`));
+
+    expect(await response?.text()).toBe("coquille");
   });
 });
 
