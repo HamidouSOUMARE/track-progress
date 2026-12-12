@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { introduce } from "./leitner";
+import { deckStats, introducedOn, nextCard, type DeckProgress } from "./queue";
+import { DECK_FORMAT_VERSION, type Box, type CardProgress, type Deck } from "./types";
+
+const TODAY = "2026-12-12";
+
+function deckOf(...ids: string[]): Deck {
+  return {
+    formatVersion: DECK_FORMAT_VERSION,
+    id: "deck",
+    title: "Deck",
+    cards: ids.map((id) => ({ id, kind: "flashcard", front: id, back: id })),
+  };
+}
+
+function state(cardId: string, box: Box, extra: Partial<CardProgress> = {}): CardProgress {
+  return { ...introduce("deck", cardId, "2026-11-01"), box, dueOn: TODAY, ...extra };
+}
+
+function progressOf(...states: CardProgress[]): DeckProgress {
+  return Object.fromEntries(states.map((item) => [item.cardId, item]));
+}
+
+describe("nextCard", () => {
+  it("propose d'abord les cartes dues, de la boîte la plus basse à la plus haute", () => {
+    const deck = deckOf("a", "b", "c");
+    const progress = progressOf(state("a", 3), state("b", 1), state("c", 2));
+
+    expect(nextCard(deck, progress, { today: TODAY })).toEqual({
+      card: deck.cards[1],
+      isNew: false,
+    });
+  });
+
+  it("dans une même boîte, la carte vue il y a le plus longtemps passe d'abord", () => {
+    const deck = deckOf("a", "b");
+    const progress = progressOf(
+      state("a", 1, { lastReviewedAt: "2026-12-12T10:05:00.000Z" }),
+      state("b", 1, { lastReviewedAt: "2026-12-12T10:01:00.000Z" }),
+    );
+
+    expect(nextCard(deck, progress, { today: TODAY })?.card.id).toBe("b");
+  });
+
+  it("ignore les cartes pas encore dues", () => {
+    const deck = deckOf("a", "b");
+    const progress = progressOf(state("a", 2, { dueOn: "2026-12-13" }), state("b", 4));
+
+    expect(nextCard(deck, progress, { today: TODAY })?.card.id).toBe("b");
+  });
+
+  it("sans carte due, propose la première carte jamais vue, dans l'ordre du deck", () => {
+    const deck = deckOf("a", "b", "c");
+    const progress = progressOf(state("a", 2, { dueOn: "2026-12-20" }));
+
+    expect(nextCard(deck, progress, { today: TODAY })).toEqual({
+      card: deck.cards[1],
+      isNew: true,
+    });
+  });
+
+  it("s'arrête quand le quota de nouvelles cartes du jour est atteint", () => {
+    const deck = deckOf("a", "b", "c");
+    const progress = progressOf(
+      state("a", 2, { introducedOn: TODAY, dueOn: "2026-12-13" }),
+      state("b", 2, { introducedOn: TODAY, dueOn: "2026-12-13" }),
+    );
+
+    expect(nextCard(deck, progress, { today: TODAY, newPerDay: 2 })).toBeNull();
+    expect(nextCard(deck, progress, { today: TODAY, newPerDay: 3 })?.card.id).toBe("c");
+  });
+
+  it("les cartes dues passent même quand le quota de nouvelles est atteint", () => {
+    const deck = deckOf("a", "b");
+    const progress = progressOf(state("a", 1, { introducedOn: TODAY }));
+
+    expect(nextCard(deck, progress, { today: TODAY, newPerDay: 1 })?.card.id).toBe("a");
+  });
+
+  it("ne renvoie rien quand tout est vu et rien n'est dû", () => {
+    const deck = deckOf("a");
+    const progress = progressOf(state("a", 3, { dueOn: "2026-12-20" }));
+
+    expect(nextCard(deck, progress, { today: TODAY })).toBeNull();
+  });
+
+  it("ignore la progression d'une carte retirée du deck", () => {
+    const deck = deckOf("a");
+    const progress = progressOf(state("retiree", 1), state("a", 2, { dueOn: "2026-12-20" }));
+
+    expect(nextCard(deck, progress, { today: TODAY })).toBeNull();
+  });
+});
+
+describe("introducedOn", () => {
+  it("compte les cartes découvertes ce jour-là", () => {
+    const progress = progressOf(
+      state("a", 1, { introducedOn: TODAY }),
+      state("b", 1, { introducedOn: "2026-12-11" }),
+    );
+
+    expect(introducedOn(progress, TODAY)).toBe(1);
+  });
+});
+
+describe("deckStats", () => {
+  it("compte les cartes vues, maîtrisées, dues et par boîte", () => {
+    const deck = deckOf("a", "b", "c", "d");
+    const progress = progressOf(
+      state("a", 1),
+      state("b", 5, { mastered: true, dueOn: "2027-01-11" }),
+      state("c", 3, { dueOn: "2026-12-14" }),
+      state("retiree", 2),
+    );
+
+    expect(deckStats(deck, progress, TODAY)).toEqual({
+      total: 4,
+      seen: 3,
+      mastered: 1,
+      due: 1,
+      boxes: { 1: 1, 2: 0, 3: 1, 4: 0, 5: 1 },
+    });
+  });
+});
