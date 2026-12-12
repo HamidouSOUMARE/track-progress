@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseSnapshot } from "@/lib/backup";
+import { parseSnapshot, readSnapshot, serializeSnapshot } from "@/lib/backup";
+import { emptySnapshot, recordReview } from "@/manabu/engine";
 
 const v1File = JSON.stringify({
   version: 1,
@@ -72,5 +73,36 @@ describe("parseSnapshot", () => {
 
   it("accepte un fichier sans programmes", () => {
     expect(parseSnapshot(v1File).programs).toEqual([]);
+  });
+});
+
+describe("progression Manabu dans la sauvegarde", () => {
+  const tracker = parseSnapshot(v1File);
+  const manabu = recordReview(emptySnapshot("zh-radicaux-kangxi"), {
+    deckId: "zh-radicaux-kangxi",
+    cardId: "r001",
+    correct: true,
+    durationMs: 3000,
+    now: new Date("2026-12-12T10:00:00.000Z"),
+  });
+
+  it("voyage dans le même fichier et se relit à l'identique", () => {
+    const file = serializeSnapshot(tracker, new Date("2026-12-12T11:00:00.000Z"), manabu);
+
+    expect(JSON.parse(file).manabu.reviews).toHaveLength(1);
+    expect(readSnapshot(file).manabu).toEqual(manabu);
+  });
+
+  it("est absente des fichiers exportés avant le module", () => {
+    expect(readSnapshot(v1File).manabu).toBeNull();
+    expect(JSON.parse(serializeSnapshot(tracker)).manabu).toBeUndefined();
+  });
+
+  it("une progression illisible n'empêche pas d'importer le reste", () => {
+    const file = JSON.stringify({ ...JSON.parse(v1File), manabu: { version: 42 } });
+    const report = readSnapshot(file);
+
+    expect(report.manabu).toBeNull();
+    expect(report.snapshot.trackings.squat?.reference).toBe(100);
   });
 });

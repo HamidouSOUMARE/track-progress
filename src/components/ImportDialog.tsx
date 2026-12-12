@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Sheet } from "@/components/Sheet";
 import type { Exercise, Program } from "@/lib/types";
+import type { ManabuSnapshot } from "@/manabu/engine";
 import type { TrackerSnapshot } from "@/store/tracker-store";
 
 export type ImportMode = "merge" | "replace";
@@ -12,6 +13,8 @@ export interface ImportPreview {
   snapshot: TrackerSnapshot;
   /** Groupes du fichier rattachés à ceux de l'app, signalés avant validation. */
   remappedGroups: string[];
+  /** Progression Manabu du fichier ; absente, celle de l'appareil est conservée. */
+  manabu: ManabuSnapshot | null;
 }
 
 interface ImportDialogProps {

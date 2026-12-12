@@ -1,12 +1,25 @@
 import { collectRemappedGroups, sanitizeSnapshot } from "@/lib/sanitize";
+import { sanitizeSnapshot as sanitizeManabu, type ManabuSnapshot } from "@/manabu/engine";
 import { STORAGE_VERSION, migrateSnapshot, type TrackerSnapshot } from "@/store/tracker-store";
 
 const FILE_PREFIX = "track-progress";
 
-/** Contenu exact d'un fichier de sauvegarde, tel qu'il sera écrit sur le disque. */
-export function serializeSnapshot(snapshot: TrackerSnapshot, exportedAt = new Date()): string {
+/**
+ * Contenu exact d'un fichier de sauvegarde, tel qu'il sera écrit sur le disque.
+ * La progression Manabu voyage dans le même fichier, sous sa propre clé.
+ */
+export function serializeSnapshot(
+  snapshot: TrackerSnapshot,
+  exportedAt = new Date(),
+  manabu?: ManabuSnapshot,
+): string {
   return JSON.stringify(
-    { version: STORAGE_VERSION, exportedAt: exportedAt.toISOString(), ...snapshot },
+    {
+      version: STORAGE_VERSION,
+      exportedAt: exportedAt.toISOString(),
+      ...snapshot,
+      ...(manabu ? { manabu } : {}),
+    },
     null,
     2,
   );
@@ -22,8 +35,11 @@ export function downloadJson(content: string, suffix: string): void {
   URL.revokeObjectURL(url);
 }
 
-export function downloadSnapshot(snapshot: TrackerSnapshot): void {
-  downloadJson(serializeSnapshot(snapshot), new Date().toISOString().slice(0, 10));
+export function downloadSnapshot(snapshot: TrackerSnapshot, manabu?: ManabuSnapshot): void {
+  downloadJson(
+    serializeSnapshot(snapshot, new Date(), manabu),
+    new Date().toISOString().slice(0, 10),
+  );
 }
 
 /**
@@ -35,6 +51,8 @@ export interface SnapshotReport {
   snapshot: TrackerSnapshot;
   /** Groupes du fichier rattachés à ceux de l'app, à signaler à l'utilisateur. */
   remappedGroups: string[];
+  /** Progression Manabu, absente des fichiers exportés avant le module. */
+  manabu: ManabuSnapshot | null;
 }
 
 export function readSnapshot(raw: string): SnapshotReport {
@@ -51,8 +69,8 @@ export function readSnapshot(raw: string): SnapshotReport {
     throw new Error("Fichier illisible");
   }
 
-  const { exercises, trackings, programs, activeProgramId, version } =
-    parsed as Partial<TrackerSnapshot> & { version?: number };
+  const { exercises, trackings, programs, activeProgramId, version, manabu } =
+    parsed as Partial<TrackerSnapshot> & { version?: number; manabu?: unknown };
 
   if (!Array.isArray(exercises) || typeof trackings !== "object" || trackings === null) {
     throw new Error("Format de sauvegarde inattendu");
@@ -77,7 +95,11 @@ export function readSnapshot(raw: string): SnapshotReport {
     version ?? 1,
   );
 
-  return { snapshot: sanitizeSnapshot(migrated), remappedGroups };
+  return {
+    snapshot: sanitizeSnapshot(migrated),
+    remappedGroups,
+    manabu: sanitizeManabu(manabu),
+  };
 }
 
 export function parseSnapshot(raw: string): TrackerSnapshot {

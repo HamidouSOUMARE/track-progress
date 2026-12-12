@@ -21,6 +21,7 @@ import { UpdateSheet } from "@/components/UpdateSheet";
 import { WhatsNewSheet } from "@/components/WhatsNewSheet";
 import { RELEASES, unseenReleases } from "@/data/changelog";
 import { downloadSnapshot, readSnapshot } from "@/lib/backup";
+import { pickSnapshot, useManabuStore } from "@/manabu/store/manabu-store";
 import { formatDate } from "@/lib/format";
 import {
   restEncouragement,
@@ -201,11 +202,19 @@ export function Dashboard() {
       return;
     }
 
+    // Un fichier sans progression Manabu (exporté avant le module) n'efface pas celle de l'appareil.
+    const { manabu } = pendingImport;
     if (mode === "merge") {
       mergeAll(pendingImport.snapshot);
+      if (manabu) {
+        useManabuStore.getState().mergeManabu(manabu);
+      }
       flash("Sauvegarde fusionnée");
     } else {
       replaceAll(pendingImport.snapshot);
+      if (manabu) {
+        useManabuStore.getState().replaceManabu(manabu);
+      }
       flash("Sauvegarde restaurée");
     }
 
@@ -231,7 +240,12 @@ export function Dashboard() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => downloadSnapshot({ exercises, trackings, programs, activeProgramId })}
+            onClick={() =>
+              downloadSnapshot(
+                { exercises, trackings, programs, activeProgramId },
+                pickSnapshot(useManabuStore.getState()),
+              )
+            }
             className="rounded-pill border border-line px-3 py-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink"
           >
             Exporter
