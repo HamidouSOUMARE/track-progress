@@ -1,16 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
+import { appNames } from "@/lib/app-name";
 import "./globals.css";
 
+const { name, shortName } = appNames();
+
+// Le manifeste est généré par app/manifest.ts, qui adapte le nom à l'environnement.
 export const metadata: Metadata = {
-  title: "TrackProgress — suivi de charges",
+  title: `${name} — suivi de charges`,
   description:
     "Suis tes charges à la salle, compare-les à ta référence et visualise ta progression exercice par exercice.",
-  applicationName: "TrackProgress",
-  manifest: "/manifest.webmanifest",
+  applicationName: name,
   appleWebApp: {
     capable: true,
-    title: "TrackProgress",
+    title: shortName,
     statusBarStyle: "black-translucent",
   },
 };
