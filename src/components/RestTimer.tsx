@@ -142,7 +142,10 @@ export function RestTimer({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           className={`fixed inset-0 z-70 flex flex-col items-center bg-base px-6 ${
-            compact ? "justify-start gap-5 overflow-y-auto py-8" : "justify-center gap-8"
+            compact
+              ? // Le haut laisse la place au réglage de l'alerte, posé en haut à droite.
+                "justify-between gap-4 pt-16 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+              : "justify-center gap-8"
           }`}
         >
           <span
@@ -162,7 +165,7 @@ export function RestTimer({
             />
           ) : null}
 
-          <div className="relative flex flex-col items-center">
+          <div className="relative flex shrink-0 flex-col items-center">
             <motion.svg
               viewBox="0 0 240 240"
               className={compact ? "size-28" : "size-64 sm:size-72"}
@@ -241,7 +244,7 @@ export function RestTimer({
           </div>
 
           {compact ? (
-            <div className="relative flex w-full max-w-sm flex-col gap-4">
+            <div className="relative flex min-h-0 w-full max-w-md flex-1 flex-col gap-3">
               {/* La série qui arrive reste lisible, même quand une carte occupe l'écran. */}
               <span className="text-center text-xs text-ink-faint">{rest.caption}</span>
               {companion(remaining)}
@@ -284,7 +287,7 @@ export function RestTimer({
               />
             </div>
           ) : (
-            <div className="relative flex items-center gap-3">
+            <div className="relative flex shrink-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => onExtend(30)}
@@ -295,7 +298,13 @@ export function RestTimer({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="rounded-pill bg-accent px-6 py-3 text-sm font-bold text-accent-ink transition-transform active:scale-95"
+                // Sous une carte, la réponse est l'action principale : passer le repos
+                // reste discret pour ne pas être touché par erreur.
+                className={`rounded-pill px-6 py-3 text-sm font-bold transition-transform active:scale-95 ${
+                  compact
+                    ? "border border-line text-ink-muted hover:bg-surface-hover hover:text-ink"
+                    : "bg-accent text-accent-ink"
+                }`}
               >
                 {over ? "C'est parti" : "Passer le repos"}
               </button>

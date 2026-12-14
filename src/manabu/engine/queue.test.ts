@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { introduce } from "./leitner";
-import { deckStats, introducedOn, nextCard, type DeckProgress } from "./queue";
+import {
+  deckStats,
+  introducedOn,
+  nextCard,
+  nextReadyAt,
+  practiceCard,
+  type DeckProgress,
+} from "./queue";
 import { DECK_FORMAT_VERSION, type Box, type CardProgress, type Deck } from "./types";
 
 const TODAY = "2026-12-12";
@@ -109,6 +116,54 @@ describe("nextCard après une réponse", () => {
       card: deck.cards[0],
       isNew: false,
     });
+  });
+});
+
+describe("cartes en apprentissage", () => {
+  const NOW = "2026-12-12T10:01:00.000Z";
+  const LATER = "2026-12-12T10:02:00.000Z";
+
+  it("attend l'écart avant de revenir, et laisse passer une nouvelle carte entre-temps", () => {
+    const deck = deckOf("a", "b");
+    const progress = progressOf(state("a", 1, { learningStep: 1, readyAt: LATER }));
+
+    expect(nextCard(deck, progress, { today: TODAY, now: NOW })?.card.id).toBe("b");
+    expect(nextCard(deck, progress, { today: TODAY, now: LATER })?.card.id).toBe("a");
+  });
+
+  it("dit quand revient la prochaine carte en attente", () => {
+    const deck = deckOf("a", "b", "c");
+    const progress = progressOf(
+      state("a", 1, { readyAt: "2026-12-12T10:05:00.000Z" }),
+      state("b", 1, { readyAt: LATER }),
+      state("c", 2, { dueOn: "2026-12-13" }),
+    );
+
+    expect(nextReadyAt(deck, progress, { today: TODAY, now: NOW })).toBe(LATER);
+    expect(nextReadyAt(deck, progress, { today: TODAY, now: "2026-12-12T11:00:00.000Z" })).toBeNull();
+  });
+});
+
+describe("practiceCard", () => {
+  it("propose les cartes vues, les plus fragiles d'abord, sans repasser deux fois", () => {
+    const deck = deckOf("a", "b", "c", "jamais-vue");
+    const progress = progressOf(
+      state("a", 3, { dueOn: "2026-12-20" }),
+      state("b", 2, { dueOn: "2026-12-20" }),
+      state("c", 2, { dueOn: "2026-12-20", lastReviewedAt: "2026-12-12T09:00:00.000Z" }),
+    );
+
+    expect(practiceCard(deck, progress, new Set())?.id).toBe("b");
+    expect(practiceCard(deck, progress, new Set(["b"]))?.id).toBe("c");
+    expect(practiceCard(deck, progress, new Set(["b", "c"]))?.id).toBe("a");
+  });
+
+  it("recommence le tour une fois toutes les cartes revues", () => {
+    const deck = deckOf("a");
+    const progress = progressOf(state("a", 2));
+
+    expect(practiceCard(deck, progress, new Set(["a"]))?.id).toBe("a");
+    expect(practiceCard(deck, {}, new Set())).toBeNull();
   });
 });
 

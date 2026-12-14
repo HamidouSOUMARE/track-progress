@@ -41,9 +41,10 @@ describe("recordReview", () => {
     });
 
     expect(next.progress.d?.c1).toMatchObject({
-      box: 2,
+      box: 1,
+      learningStep: 1,
       introducedOn: "2026-12-12",
-      dueOn: "2026-12-13",
+      dueOn: "2026-12-12",
       reviews: 1,
     });
     expect(next.reviews).toEqual([
@@ -118,7 +119,15 @@ describe("sanitizeSnapshot", () => {
       ...emptySnapshot("d"),
       settings: { enabled: false, newPerDay: 15 },
       decks: [deck("d")],
-      progress: { d: { c1: card("c1", "2026-12-10T10:00:00.000Z") } },
+      progress: {
+        d: {
+          c1: card("c1", "2026-12-10T10:00:00.000Z"),
+          c2: card("c2", "2026-12-10T10:00:00.000Z", {
+            learningStep: 1,
+            readyAt: "2026-12-10T10:02:00.000Z",
+          }),
+        },
+      },
       reviews: [review("c1", "2026-12-10T10:00:00.000Z")],
     };
 

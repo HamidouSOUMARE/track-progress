@@ -20,7 +20,7 @@ export function RestPreparationPanel({ preparation }: RestPreparationPanelProps)
       initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="flex w-full flex-col gap-4 rounded-card border border-accent/40 bg-accent-soft p-5"
+      className="my-auto flex w-full flex-col gap-4 rounded-card border border-accent/40 bg-accent-soft p-5"
     >
       <span className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
         Prépare ta série

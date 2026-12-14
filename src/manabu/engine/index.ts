@@ -2,9 +2,12 @@ export * from "./types";
 export { addDays, isDay, toDay } from "./day";
 export {
   BOX_INTERVAL_DAYS,
+  LEARNING_GAP_MS,
+  LEARNING_STEPS,
   MASTERED_INTERVAL_DAYS,
   introduce,
   isDue,
+  isReady,
   schedule,
 } from "./leitner";
 export {
@@ -12,6 +15,8 @@ export {
   deckStats,
   introducedOn,
   nextCard,
+  nextReadyAt,
+  practiceCard,
   type DeckProgress,
   type DeckStats,
   type NextCard,

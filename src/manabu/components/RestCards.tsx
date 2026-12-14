@@ -3,21 +3,48 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { findDeck } from "@/manabu/decks";
-import { nextCard, toDay, type Card, type DeckProgress } from "@/manabu/engine";
+import {
+  nextCard,
+  nextReadyAt,
+  practiceCard,
+  toDay,
+  type Card,
+  type DeckProgress,
+} from "@/manabu/engine";
 import { useManabuStore } from "@/manabu/store/manabu-store";
+import { useRestSession } from "@/manabu/store/session-store";
 
 const EMPTY_PROGRESS: DeckProgress = {};
+const NO_CARDS: readonly string[] = [];
 /** Le temps de voir si le choix était le bon, avant la carte suivante. */
 const MCQ_FEEDBACK_MS = 900;
+/** Nouvelles cartes ajoutées d'un coup quand on en redemande. */
+export const EXTRA_NEW_CARDS = 5;
+/** Une carte en apprentissage peut redevenir disponible pendant le repos. */
+const CLOCK_TICK_MS = 10_000;
 
 interface RestCardsProps {
   /** Masque les cartes pour ce repos seulement. */
   onHide: () => void;
 }
 
+/** L'heure courante, rafraîchie de temps en temps pendant le repos. */
+function useNow(): string {
+  const [now, setNow] = useState(() => new Date().toISOString());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date().toISOString()), CLOCK_TICK_MS);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return now;
+}
+
 /**
  * Les cartes pendant le repos, une à la fois. La fin du repos démonte ce
  * composant : la carte en cours est coupée sans être notée et reviendra.
+ * Le programme du jour fini, on peut demander de nouvelles cartes ou passer
+ * en révision libre plutôt que de rester devant un écran vide.
  */
 export function RestCards({ onHide }: RestCardsProps) {
   const activeDeckId = useManabuStore((state) => state.activeDeckId);
@@ -27,14 +54,26 @@ export function RestCards({ onHide }: RestCardsProps) {
   const review = useManabuStore((state) => state.review);
   // Un repos dure quelques minutes : le jour est figé à son début.
   const [today] = useState(() => toDay(new Date()));
+  const now = useNow();
   const [justAnswered, setJustAnswered] = useState<string | undefined>(undefined);
+
+  const bonusNew = useRestSession((state) => (state.day === today ? state.bonusNew : 0));
+  const practicing = useRestSession((state) => state.day === today && state.practicing);
+  const practiced = useRestSession((state) => (state.day === today ? state.practiced : NO_CARDS));
+  const addNewCards = useRestSession((state) => state.addNewCards);
+  const startPractice = useRestSession((state) => state.startPractice);
+  const markPracticed = useRestSession((state) => state.markPracticed);
 
   const deck = findDeck(activeDeckId, decks);
   const deckProgress = deck ? (progress[deck.id] ?? EMPTY_PROGRESS) : EMPTY_PROGRESS;
-  const next = deck ? nextCard(deck, deckProgress, { today, newPerDay, justAnswered }) : null;
+  const next = deck
+    ? nextCard(deck, deckProgress, { today, now, newPerDay: newPerDay + bonusNew, justAnswered })
+    : null;
+  const practice =
+    deck && !next && practicing ? practiceCard(deck, deckProgress, new Set(practiced)) : null;
 
   return (
-    <section aria-label="Cartes Manabu" className="flex w-full flex-col gap-3">
+    <section aria-label="Cartes Manabu" className="flex min-h-0 w-full flex-1 flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <span className="truncate text-xs font-semibold tracking-[0.2em] text-ink-faint uppercase">
           {deck?.title ?? "Manabu"}
@@ -53,20 +92,92 @@ export function RestCards({ onHide }: RestCardsProps) {
           // Une nouvelle révision de la même carte repart d'un recto caché.
           key={`${next.card.id}-${deckProgress[next.card.id]?.reviews ?? 0}`}
           card={next.card}
-          isNew={next.isNew}
+          badge={next.isNew ? "Nouvelle carte" : null}
           onAnswer={(correct, durationMs) => {
             setJustAnswered(next.card.id);
             review({ deckId: deck.id, cardId: next.card.id, correct, durationMs, now: new Date() });
           }}
         />
+      ) : deck && practice ? (
+        <CardView
+          key={`practice-${practice.id}-${practiced.length}`}
+          card={practice}
+          badge="Révision libre"
+          // La révision libre entraîne sans déplacer la carte dans ses boîtes.
+          onAnswer={() => markPracticed(today, practice.id)}
+        />
+      ) : deck ? (
+        <DoneForNow
+          readyAt={nextReadyAt(deck, deckProgress, { today, now })}
+          now={now}
+          canLearnMore={deck.cards.some((card) => deckProgress[card.id] === undefined)}
+          canPractice={Object.keys(deckProgress).length > 0}
+          onLearnMore={() => addNewCards(today, EXTRA_NEW_CARDS)}
+          onPractice={() => startPractice(today)}
+        />
       ) : (
-        <p className="rounded-card border border-line bg-surface p-5 text-sm leading-relaxed text-ink-muted">
-          {deck
-            ? "Rien à réviser pour l'instant : les prochaines cartes reviendront à leur date. Souffle, tu as bien travaillé."
-            : "Aucun deck sélectionné."}
+        <p className="rounded-card border border-line bg-surface p-5 text-sm text-ink-muted">
+          Aucun deck sélectionné.
         </p>
       )}
     </section>
+  );
+}
+
+interface DoneForNowProps {
+  readyAt: string | null;
+  now: string;
+  canLearnMore: boolean;
+  canPractice: boolean;
+  onLearnMore: () => void;
+  onPractice: () => void;
+}
+
+/** Programme du jour terminé : on dit quand la suite arrive et on propose de continuer. */
+function DoneForNow({
+  readyAt,
+  now,
+  canLearnMore,
+  canPractice,
+  onLearnMore,
+  onPractice,
+}: DoneForNowProps) {
+  const minutes = readyAt
+    ? Math.max(1, Math.ceil((Date.parse(readyAt) - Date.parse(now)) / 60_000))
+    : null;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 rounded-card border border-line bg-surface p-5">
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+        <p className="text-xl font-bold text-balance text-ink">Programme du jour fait</p>
+        <p className="text-sm leading-relaxed text-ink-muted">
+          {minutes
+            ? `Des cartes en cours d'apprentissage reviennent dans ${minutes} min.`
+            : "Les cartes déjà vues reviendront à leur date."}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        {canLearnMore ? (
+          <button
+            type="button"
+            onClick={onLearnMore}
+            className="min-h-14 rounded-pill bg-accent text-base font-bold text-accent-ink transition-transform active:scale-95"
+          >
+            {EXTRA_NEW_CARDS} nouvelles cartes
+          </button>
+        ) : null}
+        {canPractice ? (
+          <button
+            type="button"
+            onClick={onPractice}
+            className="min-h-14 rounded-pill border border-line text-base font-semibold text-ink transition-colors hover:bg-surface-hover"
+          >
+            Révision libre
+          </button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -77,11 +188,12 @@ function elapsedSince(start: number | null): number {
 
 interface CardViewProps {
   card: Card;
-  isNew: boolean;
+  /** Pastille au-dessus de la carte : nouvelle carte, révision libre. */
+  badge: string | null;
   onAnswer: (correct: boolean, durationMs: number) => void;
 }
 
-function CardView({ card, isNew, onAnswer }: CardViewProps) {
+function CardView({ card, badge, onAnswer }: CardViewProps) {
   const reduceMotion = useReducedMotion();
   const shownAt = useRef<number | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -136,25 +248,28 @@ function CardView({ card, isNew, onAnswer }: CardViewProps) {
       initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-card"
+      className="flex min-h-0 flex-1 flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-card"
     >
-      {isNew ? (
+      {badge ? (
         <span className="self-start rounded-pill bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
-          Nouvelle carte
+          {badge}
         </span>
       ) : null}
 
       {card.kind === "flashcard" ? (
         <>
-          <p
-            className={`text-center font-bold text-ink [overflow-wrap:anywhere] ${
-              [...card.front].length <= 3 ? "text-7xl leading-none" : "text-2xl text-balance"
-            }`}
-          >
-            {card.front}
-          </p>
+          {/* Le recto prend toute la place libre ; les réponses restent sous le pouce. */}
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            <p
+              className={`text-center font-bold text-ink [overflow-wrap:anywhere] ${
+                [...card.front].length <= 3 ? "text-9xl leading-none" : "text-3xl text-balance"
+              }`}
+            >
+              {card.front}
+            </p>
+          </div>
 
-          <div aria-live="polite" className="min-h-14 text-center">
+          <div aria-live="polite" className="min-h-16 text-center">
             {revealed ? (
               <div className="flex flex-col gap-1">
                 <p className="text-xl font-bold text-ink">{card.back}</p>
@@ -194,7 +309,9 @@ function CardView({ card, isNew, onAnswer }: CardViewProps) {
         </>
       ) : (
         <>
-          <p className="text-center text-xl font-bold text-balance text-ink">{card.question}</p>
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            <p className="text-center text-2xl font-bold text-balance text-ink">{card.question}</p>
+          </div>
           <div className="grid gap-2">
             {card.choices.map((choice, index) => {
               const isAnswer = index === card.answerIndex;

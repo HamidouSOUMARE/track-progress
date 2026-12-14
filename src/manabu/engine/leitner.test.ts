@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { addDays, isDay, toDay } from "./day";
-import { MASTERED_INTERVAL_DAYS, introduce, isDue, schedule } from "./leitner";
+import {
+  LEARNING_GAP_MS,
+  MASTERED_INTERVAL_DAYS,
+  introduce,
+  isDue,
+  isReady,
+  schedule,
+} from "./leitner";
 import type { Box, CardProgress } from "./types";
 
 const TODAY = "2026-12-12";
@@ -50,7 +57,6 @@ describe("introduce", () => {
 
 describe("schedule", () => {
   it.each([
-    [1, 2, "2026-12-13"],
     [2, 3, "2026-12-15"],
     [3, 4, "2026-12-19"],
     [4, 5, "2026-12-26"],
@@ -60,6 +66,29 @@ describe("schedule", () => {
     expect(next.box).toBe(to);
     expect(next.dueOn).toBe(dueOn);
     expect(next.mastered).toBe(false);
+  });
+
+  it("une nouvelle carte reste en boîte 1 après une première bonne réponse, et revient plus tard", () => {
+    const next = schedule(inBox(1), true, now);
+
+    expect(next).toMatchObject({ box: 1, learningStep: 1, dueOn: TODAY });
+    expect(Date.parse(next.readyAt ?? "")).toBe(Date.parse(AT) + LEARNING_GAP_MS);
+  });
+
+  it("passe en boîte 2 à la deuxième bonne réponse et oublie son étape d'apprentissage", () => {
+    const next = schedule(inBox(1, { learningStep: 1, readyAt: AT }), true, now);
+
+    expect(next.box).toBe(2);
+    expect(next.dueOn).toBe("2026-12-13");
+    expect(next.learningStep).toBeUndefined();
+    expect(next.readyAt).toBeUndefined();
+  });
+
+  it("une erreur en apprentissage repart de zéro sans compter d'oubli", () => {
+    const next = schedule(inBox(1, { learningStep: 1, lapses: 0 }), false, now);
+
+    expect(next).toMatchObject({ box: 1, learningStep: 0, lapses: 0 });
+    expect(next.readyAt).toBeDefined();
   });
 
   it("une bonne réponse en boîte 5 marque la carte maîtrisée", () => {
@@ -102,6 +131,17 @@ describe("schedule", () => {
     expect(next.lastReviewedAt).toBe(AT);
     expect(before.reviews).toBe(4);
     expect(before.box).toBe(2);
+  });
+});
+
+describe("isReady", () => {
+  it("attend l'écart d'apprentissage, sauf sans heure de référence", () => {
+    const state = inBox(1, { readyAt: "2026-12-12T10:02:00.000Z" });
+
+    expect(isReady(state, "2026-12-12T10:01:00.000Z")).toBe(false);
+    expect(isReady(state, "2026-12-12T10:02:00.000Z")).toBe(true);
+    expect(isReady(state, undefined)).toBe(true);
+    expect(isReady(inBox(2), "2026-12-12T10:01:00.000Z")).toBe(true);
   });
 });
 

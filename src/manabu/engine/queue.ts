@@ -1,4 +1,4 @@
-import { isDue } from "./leitner";
+import { isDue, isReady } from "./leitner";
 import type { Box, Card, CardProgress, Day, Deck } from "./types";
 
 /** Nouvelles cartes par jour, tant que l'utilisateur n'a pas réglé la sienne. */
@@ -16,6 +16,8 @@ export interface NextCard {
 export interface QueueOptions {
   today: Day;
   newPerDay?: number;
+  /** Instant présent (horodatage ISO) : une carte en apprentissage attend son écart. */
+  now?: string;
   /**
    * Carte qu'on vient de répondre : elle passe après toutes les autres, pour
    * qu'une erreur ne la fasse pas revenir aussitôt. Seule disponible, elle revient.
@@ -32,13 +34,13 @@ export interface QueueOptions {
 export function nextCard(
   deck: Deck,
   progress: DeckProgress,
-  { today, newPerDay = DEFAULT_NEW_PER_DAY, justAnswered }: QueueOptions,
+  { today, newPerDay = DEFAULT_NEW_PER_DAY, now, justAnswered }: QueueOptions,
 ): NextCard | null {
   const due = deck.cards
     .map((card, order) => ({ card, order, state: progress[card.id] }))
     .filter(
       (item): item is { card: Card; order: number; state: CardProgress } =>
-        item.state !== undefined && isDue(item.state, today),
+        item.state !== undefined && isDue(item.state, today) && isReady(item.state, now),
     )
     .sort(
       (a, b) =>
@@ -76,6 +78,45 @@ function compareLastReview(a: CardProgress, b: CardProgress): number {
     return 1;
   }
   return a.lastReviewedAt < b.lastReviewedAt ? -1 : 1;
+}
+
+/**
+ * Prochain retour d'une carte en apprentissage qui attend son écart, pour dire
+ * « une carte revient dans 2 min » plutôt que « rien à réviser ».
+ */
+export function nextReadyAt(
+  deck: Deck,
+  progress: DeckProgress,
+  { today, now }: { today: Day; now: string },
+): string | null {
+  const waiting = deck.cards.flatMap((card) => {
+    const state = progress[card.id];
+    return state?.readyAt && isDue(state, today) && !isReady(state, now) ? [state.readyAt] : [];
+  });
+  return waiting.sort()[0] ?? null;
+}
+
+/**
+ * Révision libre, une fois le programme du jour terminé : les cartes déjà vues,
+ * les plus fragiles d'abord. Elle ne touche pas aux boîtes ; `skip` écarte
+ * celles déjà revues pendant cette révision, jusqu'à en avoir fait le tour.
+ */
+export function practiceCard(
+  deck: Deck,
+  progress: DeckProgress,
+  skip: ReadonlySet<string>,
+): Card | null {
+  const seen = deck.cards
+    .map((card, order) => ({ card, order, state: progress[card.id] }))
+    .filter(
+      (item): item is { card: Card; order: number; state: CardProgress } => item.state !== undefined,
+    )
+    .sort(
+      (a, b) =>
+        a.state.box - b.state.box || compareLastReview(a.state, b.state) || a.order - b.order,
+    );
+
+  return (seen.find((item) => !skip.has(item.card.id)) ?? seen[0])?.card ?? null;
 }
 
 /** Nombre de cartes découvertes ce jour-là. */

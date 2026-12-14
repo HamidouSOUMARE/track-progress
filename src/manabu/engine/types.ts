@@ -64,6 +64,10 @@ export interface CardProgress {
   masteredAt?: string;
   /** Dernière révision (horodatage ISO). */
   lastReviewedAt?: string;
+  /** Bonnes réponses d'affilée en boîte 1, avant de passer en boîte 2. */
+  learningStep?: number;
+  /** En apprentissage, la carte ne revient pas avant cet instant (horodatage ISO). */
+  readyAt?: string;
 }
 
 /**

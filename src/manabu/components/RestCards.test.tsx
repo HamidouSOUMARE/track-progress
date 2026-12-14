@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { DEFAULT_DECK_ID } from "@/manabu/decks";
-import { DECK_FORMAT_VERSION, emptySnapshot, type Deck } from "@/manabu/engine";
+import { DECK_FORMAT_VERSION, emptySnapshot, introduce, type Deck } from "@/manabu/engine";
 import { useManabuStore } from "@/manabu/store/manabu-store";
+import { useRestSession } from "@/manabu/store/session-store";
 import { RestCards } from "./RestCards";
 
 const quiz: Deck = {
@@ -19,7 +20,14 @@ const store = () => useManabuStore.getState();
 beforeEach(() => {
   localStorage.clear();
   useManabuStore.setState(emptySnapshot(DEFAULT_DECK_ID));
+  useRestSession.setState({ day: null, bonusNew: 0, practicing: false, practiced: [] });
 });
+
+/** Retourne la carte affichée et répond. */
+function answer(knew: boolean) {
+  fireEvent.click(screen.getByRole("button", { name: /voir la réponse/i }));
+  fireEvent.click(screen.getByRole("button", { name: knew ? /je savais/i : /à revoir/i }));
+}
 
 afterEach(() => {
   cleanup();
@@ -46,7 +54,8 @@ describe("RestCards", () => {
     fireEvent.click(screen.getByRole("button", { name: /voir la réponse/i }));
     fireEvent.click(screen.getByRole("button", { name: /je savais/i }));
 
-    expect(store().progress[DEFAULT_DECK_ID]?.r001?.box).toBe(2);
+    // Une nouvelle carte doit être réussie deux fois avant de quitter la boîte 1.
+    expect(store().progress[DEFAULT_DECK_ID]?.r001).toMatchObject({ box: 1, learningStep: 1 });
     expect(store().reviews).toHaveLength(1);
     expect(screen.getByText("丨")).toBeTruthy();
     // La carte suivante repart d'un recto caché.
@@ -72,14 +81,62 @@ describe("RestCards", () => {
     expect(onHide).toHaveBeenCalledOnce();
   });
 
-  it("dit quand il n'y a plus rien à réviser aujourd'hui", () => {
+  it("annonce le retour d'une carte en apprentissage, puis la remontre après l'écart", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 12, 10, 0, 0));
     store().setNewPerDay(1);
     render(<RestCards onHide={() => {}} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /voir la réponse/i }));
-    fireEvent.click(screen.getByRole("button", { name: /je savais/i }));
+    answer(true);
 
-    expect(screen.getByText(/rien à réviser pour l'instant/i)).toBeTruthy();
+    expect(screen.getByText(/programme du jour fait/i)).toBeTruthy();
+    expect(screen.getByText(/reviennent dans 2 min/i)).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(2 * 60 * 1000);
+    });
+
+    expect(screen.getByText("一")).toBeTruthy();
+    answer(true);
+    expect(store().progress[DEFAULT_DECK_ID]?.r001?.box).toBe(2);
+  });
+
+  it("propose de nouvelles cartes une fois le programme du jour fait", () => {
+    store().setNewPerDay(1);
+    render(<RestCards onHide={() => {}} />);
+    answer(true);
+
+    fireEvent.click(screen.getByRole("button", { name: /5 nouvelles cartes/i }));
+
+    expect(screen.getByText("丨")).toBeTruthy();
+    expect(screen.getByText(/nouvelle carte/i)).toBeTruthy();
+  });
+
+  it("propose une révision libre qui ne déplace pas les cartes", () => {
+    store().setNewPerDay(1);
+    render(<RestCards onHide={() => {}} />);
+    answer(true);
+    const before = store().progress[DEFAULT_DECK_ID]?.r001;
+
+    fireEvent.click(screen.getByRole("button", { name: /révision libre/i }));
+
+    expect(screen.getByText("一")).toBeTruthy();
+    expect(screen.getByText(/révision libre/i)).toBeTruthy();
+    answer(false);
+    expect(store().progress[DEFAULT_DECK_ID]?.r001).toEqual(before);
+    expect(store().reviews).toHaveLength(1);
+  });
+
+  it("ne propose pas de nouvelles cartes quand le deck est entièrement vu", () => {
+    useManabuStore.setState({
+      ...emptySnapshot("quiz"),
+      decks: [quiz],
+      progress: { quiz: { q1: { ...introduce("quiz", "q1", "2026-01-01"), box: 3, dueOn: "2099-01-01" } } },
+    });
+    render(<RestCards onHide={() => {}} />);
+
+    expect(screen.queryByRole("button", { name: /nouvelles cartes/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /révision libre/i })).toBeTruthy();
   });
 
   it("montre si le choix d'un QCM est le bon, puis l'enregistre", () => {

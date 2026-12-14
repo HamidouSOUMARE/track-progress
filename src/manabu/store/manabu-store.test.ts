@@ -20,7 +20,7 @@ describe("useManabuStore", () => {
   it("enregistre une réponse et la stocke sous sa propre clé", () => {
     store().review({ deckId: DEFAULT_DECK_ID, cardId: "r001", correct: true, durationMs: 2000, now: NOW });
 
-    expect(store().progress[DEFAULT_DECK_ID]?.r001?.box).toBe(2);
+    expect(store().progress[DEFAULT_DECK_ID]?.r001?.learningStep).toBe(1);
     expect(store().reviews).toHaveLength(1);
 
     const stored = JSON.parse(localStorage.getItem(MANABU_STORAGE_KEY) ?? "{}");

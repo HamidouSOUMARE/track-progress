@@ -218,6 +218,12 @@ function sanitizeCardProgress(raw: unknown, deckId: string, cardId: string): Car
   if (isTimestamp(raw.lastReviewedAt)) {
     card.lastReviewedAt = raw.lastReviewedAt;
   }
+  if (isCount(raw.learningStep) && raw.learningStep > 0) {
+    card.learningStep = raw.learningStep;
+  }
+  if (isTimestamp(raw.readyAt)) {
+    card.readyAt = raw.readyAt;
+  }
   return card;
 }
 
