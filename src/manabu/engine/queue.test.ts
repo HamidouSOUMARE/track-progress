@@ -153,17 +153,34 @@ describe("practiceCard", () => {
       state("c", 2, { dueOn: "2026-12-20", lastReviewedAt: "2026-12-12T09:00:00.000Z" }),
     );
 
-    expect(practiceCard(deck, progress, new Set())?.id).toBe("b");
-    expect(practiceCard(deck, progress, new Set(["b"]))?.id).toBe("c");
-    expect(practiceCard(deck, progress, new Set(["b", "c"]))?.id).toBe("a");
+    expect(practiceCard(deck, progress, [])?.id).toBe("b");
+    expect(practiceCard(deck, progress, ["b"])?.id).toBe("c");
+    expect(practiceCard(deck, progress, ["b", "c"])?.id).toBe("a");
   });
 
-  it("recommence le tour une fois toutes les cartes revues", () => {
-    const deck = deckOf("a");
-    const progress = progressOf(state("a", 2));
+  it("recommence un tour complet une fois toutes les cartes revues, sans boucler sur une seule", () => {
+    const deck = deckOf("a", "b", "c");
+    const progress = progressOf(state("a", 1), state("b", 2), state("c", 3));
+    const practiced: string[] = [];
 
-    expect(practiceCard(deck, progress, new Set(["a"]))?.id).toBe("a");
-    expect(practiceCard(deck, {}, new Set())).toBeNull();
+    for (let index = 0; index < 9; index += 1) {
+      const card = practiceCard(deck, progress, practiced);
+      practiced.push(card!.id);
+    }
+
+    // Trois tours, chacun passe par les trois cartes.
+    expect(practiced.slice(0, 3).sort()).toEqual(["a", "b", "c"]);
+    expect(practiced.slice(3, 6).sort()).toEqual(["a", "b", "c"]);
+    expect(practiced.slice(6, 9).sort()).toEqual(["a", "b", "c"]);
+    // Jamais deux fois de suite la même carte, même au passage d'un tour à l'autre.
+    expect(practiced.every((id, index) => id !== practiced[index - 1])).toBe(true);
+  });
+
+  it("redonne la seule carte vue, et rien sans carte vue", () => {
+    const deck = deckOf("a");
+
+    expect(practiceCard(deck, progressOf(state("a", 2)), ["a", "a"])?.id).toBe("a");
+    expect(practiceCard(deck, {}, [])).toBeNull();
   });
 });
 

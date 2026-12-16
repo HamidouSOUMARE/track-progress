@@ -70,7 +70,7 @@ export function RestCards({ onHide }: RestCardsProps) {
     ? nextCard(deck, deckProgress, { today, now, newPerDay: newPerDay + bonusNew, justAnswered })
     : null;
   const practice =
-    deck && !next && practicing ? practiceCard(deck, deckProgress, new Set(practiced)) : null;
+    deck && !next && practicing ? practiceCard(deck, deckProgress, practiced) : null;
 
   return (
     <section aria-label="Cartes Manabu" className="flex min-h-0 w-full flex-1 flex-col gap-3">

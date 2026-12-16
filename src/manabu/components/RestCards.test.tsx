@@ -127,6 +127,27 @@ describe("RestCards", () => {
     expect(store().reviews).toHaveLength(1);
   });
 
+  it("fait tourner la révision libre sur toutes les cartes vues, sans boucler", () => {
+    store().setNewPerDay(3);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 12, 10, 0, 0));
+    render(<RestCards onHide={() => {}} />);
+    answer(true);
+    answer(true);
+    answer(true);
+
+    fireEvent.click(screen.getByRole("button", { name: /révision libre/i }));
+    const shown: string[] = [];
+    for (let index = 0; index < 7; index += 1) {
+      shown.push(screen.getByText(/^[一丨丶]$/).textContent ?? "");
+      answer(true);
+    }
+
+    expect(new Set(shown.slice(0, 3))).toEqual(new Set(["一", "丨", "丶"]));
+    expect(new Set(shown.slice(3, 6))).toEqual(new Set(["一", "丨", "丶"]));
+    expect(shown.every((card, index) => card !== shown[index - 1])).toBe(true);
+  });
+
   it("ne propose pas de nouvelles cartes quand le deck est entièrement vu", () => {
     useManabuStore.setState({
       ...emptySnapshot("quiz"),

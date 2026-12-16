@@ -98,13 +98,15 @@ export function nextReadyAt(
 
 /**
  * Révision libre, une fois le programme du jour terminé : les cartes déjà vues,
- * les plus fragiles d'abord. Elle ne touche pas aux boîtes ; `skip` écarte
- * celles déjà revues pendant cette révision, jusqu'à en avoir fait le tour.
+ * les plus fragiles d'abord. Elle ne touche pas aux boîtes. `practiced` liste,
+ * dans l'ordre, les cartes revues pendant cette révision : on fait le tour de
+ * toutes les cartes, puis un nouveau tour commence, sans jamais redonner deux
+ * fois de suite la même carte.
  */
 export function practiceCard(
   deck: Deck,
   progress: DeckProgress,
-  skip: ReadonlySet<string>,
+  practiced: readonly string[],
 ): Card | null {
   const seen = deck.cards
     .map((card, order) => ({ card, order, state: progress[card.id] }))
@@ -116,7 +118,21 @@ export function practiceCard(
         a.state.box - b.state.box || compareLastReview(a.state, b.state) || a.order - b.order,
     );
 
-  return (seen.find((item) => !skip.has(item.card.id)) ?? seen[0])?.card ?? null;
+  if (seen.length === 0) {
+    return null;
+  }
+
+  // Seules comptent les cartes revues depuis le début du tour en cours.
+  const seenIds = new Set(seen.map((item) => item.card.id));
+  const relevant = practiced.filter((id) => seenIds.has(id));
+  const round = new Set(relevant.slice(relevant.length - (relevant.length % seen.length)));
+  const last = relevant.at(-1);
+
+  const pick =
+    seen.find((item) => !round.has(item.card.id) && item.card.id !== last) ??
+    seen.find((item) => !round.has(item.card.id)) ??
+    seen[0];
+  return pick?.card ?? null;
 }
 
 /** Nombre de cartes découvertes ce jour-là. */
