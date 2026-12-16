@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ExerciseCard } from "@/components/ExerciseCard";
 import { GroupFilter, type GroupFilterValue } from "@/components/GroupFilter";
 import { StatsBanner } from "@/components/StatsBanner";
+import { ManabuSummaryCard } from "@/manabu/components/ManabuSummaryCard";
 import { MUSCLE_GROUPS } from "@/data/muscle-groups";
 import { summarize } from "@/lib/progress";
 import { normalizeText } from "@/lib/search";
@@ -63,6 +64,7 @@ export function LibraryView({ onOpenExercise, onAdd }: LibraryViewProps) {
   return (
     <div className="flex flex-col gap-6">
       <StatsBanner summary={summary} />
+      <ManabuSummaryCard />
 
       <div className="flex flex-col gap-3">
         <label className="relative flex items-center">

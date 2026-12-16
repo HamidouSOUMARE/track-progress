@@ -20,6 +20,7 @@ import {
 } from "@/lib/week-shift";
 import { useTrackerStore } from "@/store/tracker-store";
 import type { Exercise, Program, WeekdayId, Workout } from "@/lib/types";
+import { ManabuSummaryCard } from "@/manabu/components/ManabuSummaryCard";
 
 interface SessionViewProps {
   onOpenExercise: (exerciseId: string) => void;
@@ -427,6 +428,9 @@ export function SessionView({
               ) : null}
             </section>
           ) : null}
+
+          {/* Le bilan des repos du jour, à côté de l'avancement des charges. */}
+          {isToday ? <ManabuSummaryCard /> : null}
 
           {dayWorkouts.map((workout) => {
             const items = resolve(workout).filter((exercise) => !exercise.archived);

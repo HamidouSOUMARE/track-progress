@@ -13,6 +13,8 @@ import {
 } from "@/manabu/engine";
 import { useManabuStore } from "@/manabu/store/manabu-store";
 import { useRestSession } from "@/manabu/store/session-store";
+import { MilestoneBar } from "./MilestoneBar";
+import { useManabuSummary } from "./use-manabu-summary";
 
 const EMPTY_PROGRESS: DeckProgress = {};
 const NO_CARDS: readonly string[] = [];
@@ -64,6 +66,7 @@ export function RestCards({ onHide }: RestCardsProps) {
   const startPractice = useRestSession((state) => state.startPractice);
   const markPracticed = useRestSession((state) => state.markPracticed);
 
+  const summary = useManabuSummary();
   const deck = findDeck(activeDeckId, decks);
   const deckProgress = deck ? (progress[deck.id] ?? EMPTY_PROGRESS) : EMPTY_PROGRESS;
   const next = deck
@@ -86,6 +89,9 @@ export function RestCards({ onHide }: RestCardsProps) {
           Masquer
         </button>
       </div>
+
+      {/* Le paquet en cours reste sous les yeux : chaque carte apprise le fait avancer. */}
+      {summary ? <MilestoneBar milestone={summary.progress.milestone} compact /> : null}
 
       {deck && next ? (
         <CardView

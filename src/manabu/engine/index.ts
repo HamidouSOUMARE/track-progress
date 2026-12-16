@@ -46,3 +46,13 @@ export {
   parseDeck,
   type DeckParseResult,
 } from "./validate";
+export {
+  MILESTONE_SIZE,
+  isLearned,
+  milestoneOf,
+  summarizeActivity,
+  summarizeDeck,
+  type ActivitySummary,
+  type DeckSummary,
+  type Milestone,
+} from "./summary";
