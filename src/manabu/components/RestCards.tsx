@@ -22,7 +22,7 @@ const NO_CARDS: readonly string[] = [];
 const MCQ_FEEDBACK_MS = 900;
 /** Nouvelles cartes ajoutées d'un coup quand on en redemande. */
 export const EXTRA_NEW_CARDS = 5;
-/** Une carte en apprentissage peut redevenir disponible pendant le repos. */
+/** Rafraîchit le décompte « reviennent dans X min » de l'écran d'attente. */
 const CLOCK_TICK_MS = 10_000;
 
 interface RestCardsProps {
@@ -56,7 +56,10 @@ export function RestCards({ onHide }: RestCardsProps) {
   const review = useManabuStore((state) => state.review);
   // Un repos dure quelques minutes : le jour est figé à son début.
   const [today] = useState(() => toDay(new Date()));
-  const now = useNow();
+  // La file n'avance qu'à une réponse (ou quand l'attente se termine) : une carte
+  // en apprentissage qui redevient disponible ne remplace pas celle qu'on lit.
+  const [queuedAt, setQueuedAt] = useState(() => new Date().toISOString());
+  const refreshQueue = () => setQueuedAt(new Date().toISOString());
   const [justAnswered, setJustAnswered] = useState<string | undefined>(undefined);
 
   const bonusNew = useRestSession((state) => (state.day === today ? state.bonusNew : 0));
@@ -70,7 +73,7 @@ export function RestCards({ onHide }: RestCardsProps) {
   const deck = findDeck(activeDeckId, decks);
   const deckProgress = deck ? (progress[deck.id] ?? EMPTY_PROGRESS) : EMPTY_PROGRESS;
   const next = deck
-    ? nextCard(deck, deckProgress, { today, now, newPerDay: newPerDay + bonusNew, justAnswered })
+    ? nextCard(deck, deckProgress, { today, now: queuedAt, newPerDay: newPerDay + bonusNew, justAnswered })
     : null;
   const practice =
     deck && !next && practicing ? practiceCard(deck, deckProgress, practiced) : null;
@@ -101,6 +104,7 @@ export function RestCards({ onHide }: RestCardsProps) {
           badge={next.isNew ? "Nouvelle carte" : null}
           onAnswer={(correct, durationMs) => {
             setJustAnswered(next.card.id);
+            refreshQueue();
             review({ deckId: deck.id, cardId: next.card.id, correct, durationMs, now: new Date() });
           }}
         />
@@ -110,12 +114,15 @@ export function RestCards({ onHide }: RestCardsProps) {
           card={practice}
           badge="Révision libre"
           // La révision libre entraîne sans déplacer la carte dans ses boîtes.
-          onAnswer={() => markPracticed(today, practice.id)}
+          onAnswer={() => {
+            refreshQueue();
+            markPracticed(today, practice.id);
+          }}
         />
       ) : deck ? (
         <DoneForNow
-          readyAt={nextReadyAt(deck, deckProgress, { today, now })}
-          now={now}
+          readyAt={nextReadyAt(deck, deckProgress, { today, now: queuedAt })}
+          onReady={refreshQueue}
           canLearnMore={deck.cards.some((card) => deckProgress[card.id] === undefined)}
           canPractice={Object.keys(deckProgress).length > 0}
           onLearnMore={() => addNewCards(today, EXTRA_NEW_CARDS)}
@@ -132,7 +139,8 @@ export function RestCards({ onHide }: RestCardsProps) {
 
 interface DoneForNowProps {
   readyAt: string | null;
-  now: string;
+  /** La carte attendue est disponible : la file doit être recalculée. */
+  onReady: () => void;
   canLearnMore: boolean;
   canPractice: boolean;
   onLearnMore: () => void;
@@ -142,12 +150,30 @@ interface DoneForNowProps {
 /** Programme du jour terminé : on dit quand la suite arrive et on propose de continuer. */
 function DoneForNow({
   readyAt,
-  now,
+  onReady,
   canLearnMore,
   canPractice,
   onLearnMore,
   onPractice,
 }: DoneForNowProps) {
+  const now = useNow();
+  const readyRef = useRef(onReady);
+
+  useEffect(() => {
+    readyRef.current = onReady;
+  }, [onReady]);
+
+  useEffect(() => {
+    if (!readyAt) {
+      return;
+    }
+    const id = window.setTimeout(
+      () => readyRef.current(),
+      Math.max(0, Date.parse(readyAt) - Date.now()),
+    );
+    return () => window.clearTimeout(id);
+  }, [readyAt]);
+
   const minutes = readyAt
     ? Math.max(1, Math.ceil((Date.parse(readyAt) - Date.parse(now)) / 60_000))
     : null;

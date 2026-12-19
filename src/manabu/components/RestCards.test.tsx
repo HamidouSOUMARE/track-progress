@@ -101,6 +101,29 @@ describe("RestCards", () => {
     expect(store().progress[DEFAULT_DECK_ID]?.r001?.box).toBe(2);
   });
 
+  it("garde la carte affichée quand une carte en apprentissage redevient disponible", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 12, 10, 0, 0));
+    render(<RestCards onHide={() => {}} />);
+
+    answer(true);
+    answer(true);
+    expect(screen.getByText("丶")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /voir la réponse/i }));
+
+    // 一 redevient disponible pendant qu'on réfléchit sur 丶 : rien ne bouge.
+    act(() => {
+      vi.advanceTimersByTime(3 * 60 * 1000);
+    });
+
+    expect(screen.getByText("丶")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /je savais/i })).toBeTruthy();
+
+    // Elle passe juste après la réponse.
+    fireEvent.click(screen.getByRole("button", { name: /je savais/i }));
+    expect(screen.getByText("一")).toBeTruthy();
+  });
+
   it("propose de nouvelles cartes une fois le programme du jour fait", () => {
     store().setNewPerDay(1);
     render(<RestCards onHide={() => {}} />);
