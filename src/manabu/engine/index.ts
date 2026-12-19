@@ -56,3 +56,11 @@ export {
   type DeckSummary,
   type Milestone,
 } from "./summary";
+export {
+  MAX_DECK_TEXT_LENGTH,
+  diffDeck,
+  readDeckText,
+  removeDeck,
+  upsertDeck,
+  type DeckDiff,
+} from "./deck-import";

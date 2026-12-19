@@ -28,6 +28,29 @@ describe("useManabuStore", () => {
     expect(stored.state.review).toBeUndefined();
   });
 
+  it("importe un deck, le rend actif, puis le retire sans perdre la progression", () => {
+    const imported: Deck = {
+      formatVersion: DECK_FORMAT_VERSION,
+      id: "capitales",
+      title: "Capitales",
+      cards: [{ id: "c1", kind: "flashcard", front: "France", back: "Paris" }],
+    };
+
+    store().importDeck(imported);
+    expect(store().decks).toEqual([imported]);
+    expect(store().activeDeckId).toBe("capitales");
+
+    store().review({ deckId: "capitales", cardId: "c1", correct: true, durationMs: 1, now: NOW });
+    store().importDeck({ ...imported, title: "Capitales d'Europe" });
+    expect(store().decks.map((deck) => deck.title)).toEqual(["Capitales d'Europe"]);
+    expect(store().progress.capitales?.c1).toBeDefined();
+
+    store().removeDeck("capitales");
+    expect(store().decks).toEqual([]);
+    expect(store().activeDeckId).toBe(DEFAULT_DECK_ID);
+    expect(store().progress.capitales?.c1).toBeDefined();
+  });
+
   it("borne le nombre de nouvelles cartes par jour", () => {
     store().setNewPerDay(0);
     expect(store().settings.newPerDay).toBe(1);

@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Sheet } from "@/components/Sheet";
 import type { Box } from "@/manabu/engine";
 import { useManabuStore } from "@/manabu/store/manabu-store";
+import { DeckImportPanel } from "./DeckImportPanel";
+import { DeckLibrary } from "./DeckLibrary";
 import { MilestoneBar } from "./MilestoneBar";
 import { useManabuSummary } from "./use-manabu-summary";
 
@@ -37,10 +40,17 @@ export function ManabuSheet({ open, onClose }: ManabuSheetProps) {
   const settings = useManabuStore((state) => state.settings);
   const setEnabled = useManabuStore((state) => state.setEnabled);
   const setNewPerDay = useManabuStore((state) => state.setNewPerDay);
+  const [importing, setImporting] = useState(false);
+  const close = () => {
+    setImporting(false);
+    onClose();
+  };
 
   return (
-    <Sheet open={open} title="Manabu" onClose={onClose}>
-      {summary ? (
+    <Sheet open={open} title="Manabu" onClose={close}>
+      {importing ? (
+        <DeckImportPanel onBack={() => setImporting(false)} onImported={() => setImporting(false)} />
+      ) : summary ? (
         <div className="flex flex-col gap-6">
           <header className="flex flex-col gap-1">
             <span className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
@@ -115,6 +125,8 @@ export function ManabuSheet({ open, onClose }: ManabuSheetProps) {
               </span>
             </div>
           </section>
+
+          <DeckLibrary onImport={() => setImporting(true)} />
 
           <section aria-label="Réglages" className="flex flex-col gap-4 border-t border-line pt-5">
             <div className="flex items-center justify-between gap-4">

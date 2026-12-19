@@ -43,6 +43,22 @@ function describe(exercises: number, programs: number): string {
   return parts.join(" et ");
 }
 
+/** « 42 cartes vues et 1 deck importé » : ce que le fichier apporte à Manabu. */
+function describeManabu(manabu: ManabuSnapshot): string {
+  const seen = Object.values(manabu.progress).reduce(
+    (total, cards) => total + Object.keys(cards).length,
+    0,
+  );
+  const parts = [
+    plural(seen, "carte") + (seen > 1 ? " vues" : " vue"),
+    manabu.decks.length > 0
+      ? plural(manabu.decks.length, "deck") + (manabu.decks.length > 1 ? " importés" : " importé")
+      : null,
+  ].filter((part): part is string => part !== null);
+
+  return parts.join(" et ");
+}
+
 export function ImportDialog({
   preview,
   currentExercises,
@@ -105,6 +121,13 @@ export function ImportDialog({
         </span>
         . Tu as {describe(currentExercises.length, currentPrograms.length)}.
       </p>
+
+      {shown.manabu ? (
+        <p className="mt-3 text-xs text-ink-faint">
+          Il contient aussi ta progression Manabu :{" "}
+          <span className="font-medium text-ink-muted">{describeManabu(shown.manabu)}</span>.
+        </p>
+      ) : null}
 
       {shown.remappedGroups.length > 0 ? (
         <p className="mt-3 rounded-card border border-line bg-surface-raised px-4 py-2.5 text-xs text-ink-muted">

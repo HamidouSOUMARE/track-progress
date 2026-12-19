@@ -7,7 +7,10 @@ import {
   emptySnapshot,
   mergeSnapshots,
   recordReview,
+  removeDeck,
   sanitizeSnapshot,
+  upsertDeck,
+  type Deck,
   type ManabuSnapshot,
   type ReviewInput,
 } from "@/manabu/engine";
@@ -21,6 +24,10 @@ interface ManabuActions {
   setActiveDeck: (deckId: string) => void;
   setEnabled: (enabled: boolean) => void;
   setNewPerDay: (count: number) => void;
+  /** Ajoute un deck importé (ou sa nouvelle version) et le rend actif. */
+  importDeck: (deck: Deck) => void;
+  /** Retire un deck importé ; sa progression est gardée pour une réimportation. */
+  removeDeck: (deckId: string) => void;
   /** Restauration à l'identique depuis une sauvegarde. */
   replaceManabu: (snapshot: ManabuSnapshot) => void;
   /** Fusion avec une sauvegarde, sans rien supprimer. */
@@ -42,6 +49,12 @@ export const useManabuStore = create<ManabuState>()(
 
       setNewPerDay: (count) =>
         set((state) => ({ settings: { ...state.settings, newPerDay: clampNewPerDay(count) } })),
+
+      importDeck: (deck) =>
+        set((state) => ({ ...upsertDeck(pickSnapshot(state), deck), activeDeckId: deck.id })),
+
+      removeDeck: (deckId) =>
+        set((state) => removeDeck(pickSnapshot(state), deckId, DEFAULT_DECK_ID)),
 
       replaceManabu: (snapshot) => set(snapshot),
 
